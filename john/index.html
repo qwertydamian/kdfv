@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unsloth Chat — ngrok Multi-Thread</title>
+  <title>Unsloth Chat — Toggleable Tools & Code</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -16,8 +16,10 @@
       --accent-hover: #5878f5;
       --danger: #e05a6d;
       --ok: #38b27c;
+      --tool-accent: #a67cff;
       --user-bubble: #25304b;
       --bot-bubble: #1b2029;
+      --code-bg: #0b0d11;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -293,12 +295,11 @@
     .message {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       padding: 12px 14px;
       border-radius: 12px;
       border: 1px solid var(--border);
       line-height: 1.5;
-      white-space: pre-wrap;
       word-break: break-word;
     }
 
@@ -306,12 +307,40 @@
       background: var(--user-bubble);
       align-self: flex-end;
       max-width: 82%;
+      white-space: pre-wrap;
     }
 
     .message.assistant {
       background: var(--bot-bubble);
       align-self: flex-start;
-      max-width: 88%;
+      max-width: 90%;
+    }
+
+    .message.tool-trace {
+      background: rgba(166, 124, 255, 0.08);
+      border-color: rgba(166, 124, 255, 0.35);
+      align-self: flex-start;
+      max-width: 90%;
+      font-size: 0.8rem;
+    }
+
+    .tool-trace-title {
+      font-weight: 600;
+      color: #cbb5ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+    }
+
+    .tool-trace pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      color: #dce3f0;
+      white-space: pre-wrap;
     }
 
     .message.system-note {
@@ -321,6 +350,60 @@
       font-size: 0.82rem;
       align-self: center;
       text-align: center;
+      white-space: pre-wrap;
+    }
+
+    .prose-chunk {
+      white-space: pre-wrap;
+    }
+
+    code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      color: #c8d7ff;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 4px 0;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #12161e;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .copy-code-btn {
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      border-radius: 5px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .code-block pre {
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #e6e9ef;
+      white-space: pre;
     }
 
     .meta {
@@ -361,7 +444,7 @@
     .composer-wrap {
       background: var(--panel);
       border-top: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 16px 12px;
     }
 
     .composer {
@@ -370,6 +453,60 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+
+    .tools-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tools-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+
+    .tool-chip input {
+      accent-color: var(--tool-accent);
+      cursor: pointer;
+    }
+
+    .tool-chip.active {
+      color: #efe8ff;
+      border-color: rgba(166, 124, 255, 0.65);
+      background: rgba(166, 124, 255, 0.16);
+    }
+
+    .tool-chip .remove-custom {
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 0 2px;
+      font-size: 0.8rem;
+      line-height: 1;
+    }
+
+    .add-tool-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
     }
 
     .staged-files {
@@ -422,11 +559,67 @@
       color: var(--muted);
       display: flex;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toggles {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
     }
 
     .error-text {
       color: var(--danger);
+    }
+
+    /* Custom Tool Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 540px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal h3 {
+      font-size: 0.95rem;
+    }
+
+    .modal p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .modal textarea {
+      min-height: 210px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
     @media (max-width: 760px) {
@@ -480,29 +673,140 @@
 
       <div class="composer-wrap">
         <div class="composer">
+          <div class="tools-bar">
+            <span class="tools-label">Tools:</span>
+            <div id="toolsChipsContainer" style="display:contents;"></div>
+            <button id="openAddToolBtn" class="add-tool-btn" type="button" title="Add a custom OpenAI-format function tool">+ Custom Tool</button>
+          </div>
+
           <div id="stagedFiles" class="staged-files"></div>
+
           <div class="input-row">
             <input id="fileInput" type="file" multiple accept="image/*,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.sql,.log,.yaml,.yml,.xml" hidden />
             <button id="attachBtn" type="button" title="Attach files or images">📎 Attach</button>
-            <textarea id="promptInput" rows="1" placeholder="Message your Unsloth model... (Enter to send, Shift+Enter for new line)"></textarea>
+            <textarea id="promptInput" rows="1" placeholder="Ask for code, use enabled tools, or chat... (Enter to send, Shift+Enter for new line)"></textarea>
             <button id="sendBtn" class="primary" type="button">Send</button>
             <button id="stopBtn" type="button" disabled>Stop</button>
           </div>
+
           <div class="status">
             <span id="statusText">Target URL: https://foe-percolate-babied.ngrok-free.dev/ — Enter an API key to connect.</span>
-            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-              <input id="streamToggle" type="checkbox" checked /> Stream response
-            </label>
+            <div class="toggles">
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Automatically steer model to return clean code blocks when you ask for code">
+                <input id="codeModeToggle" type="checkbox" checked /> Smart Code Prompts
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                <input id="streamToggle" type="checkbox" checked /> Stream response
+              </label>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <div id="customToolModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="customToolTitle">
+    <div class="modal">
+      <h3 id="customToolTitle">Add Custom Function Tool (OpenAI Schema)</h3>
+      <p>Define a JSON tool object with <code>type: "function"</code> and <code>function: { name, description, parameters }</code>.</p>
+      <textarea id="customToolJsonInput">{
+  "type": "function",
+  "function": {
+    "name": "reverse_text",
+    "description": "Reverses a given input string.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Text to reverse"
+        }
+      },
+      "required": ["text"]
+    }
+  }
+}</textarea>
+      <div class="modal-actions">
+        <button id="cancelToolBtn" type="button">Cancel</button>
+        <button id="saveToolBtn" class="primary" type="button">Save & Enable Tool</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_NGROK_URL = "https://foe-percolate-babied.ngrok-free.dev/";
-    const SETTINGS_KEY = "unsloth_chat_settings_v4";
-    const THREADS_KEY = "unsloth_chat_threads_v4";
+    const SETTINGS_KEY = "unsloth_chat_settings_v6";
+    const THREADS_KEY = "unsloth_chat_threads_v6";
+    const TOOLS_KEY = "unsloth_chat_tools_v6";
+
+    const CODE_INTENT_REGEX = /\b(code|coding|program|programming|script|function|class|component|api|endpoint|sql|query|regex|html|css|javascript|typescript|python|rust|golang|go\b|c\+\+|java|bash|shell|dockerfile|json|yaml|algorithm|snippet|implement|write\s+(a|an|me|some)|fix\s+(this|my)|debug|refactor)\b/i;
+
+    const BUILTIN_TOOLS = [
+      {
+        id: "builtin_calculate",
+        label: "Calculator",
+        enabled: true,
+        builtin: true,
+        schema: {
+          type: "function",
+          function: {
+            name: "calculate",
+            description: "Evaluate a basic mathematical expression safely.",
+            parameters: {
+              type: "object",
+              properties: {
+                expression: {
+                  type: "string",
+                  description: "Math expression such as '(123 * 456) + 78' or 'Math.sqrt(144)'"
+                }
+              },
+              required: ["expression"]
+            }
+          }
+        }
+      },
+      {
+        id: "builtin_get_current_time",
+        label: "Current Time",
+        enabled: false,
+        builtin: true,
+        schema: {
+          type: "function",
+          function: {
+            name: "get_current_time",
+            description: "Get the current date, time, and time zone.",
+            parameters: {
+              type: "object",
+              properties: {},
+              required: []
+            }
+          }
+        }
+      },
+      {
+        id: "builtin_format_json",
+        label: "JSON Formatter",
+        enabled: false,
+        builtin: true,
+        schema: {
+          type: "function",
+          function: {
+            name: "format_json",
+            description: "Validate and pretty-print a JSON string.",
+            parameters: {
+              type: "object",
+              properties: {
+                json_string: {
+                  type: "string",
+                  description: "Raw JSON text to format"
+                }
+              },
+              required: ["json_string"]
+            }
+          }
+        }
+      }
+    ];
 
     const els = {
       toggleSidebarBtn: document.getElementById("toggleSidebarBtn"),
@@ -520,6 +824,8 @@
       customModelInput: document.getElementById("customModelInput"),
       clearThreadBtn: document.getElementById("clearThreadBtn"),
       chatLog: document.getElementById("chatLog"),
+      toolsChipsContainer: document.getElementById("toolsChipsContainer"),
+      openAddToolBtn: document.getElementById("openAddToolBtn"),
       stagedFiles: document.getElementById("stagedFiles"),
       fileInput: document.getElementById("fileInput"),
       attachBtn: document.getElementById("attachBtn"),
@@ -527,39 +833,69 @@
       sendBtn: document.getElementById("sendBtn"),
       stopBtn: document.getElementById("stopBtn"),
       statusText: document.getElementById("statusText"),
+      codeModeToggle: document.getElementById("codeModeToggle"),
       streamToggle: document.getElementById("streamToggle"),
+      customToolModal: document.getElementById("customToolModal"),
+      customToolJsonInput: document.getElementById("customToolJsonInput"),
+      cancelToolBtn: document.getElementById("cancelToolBtn"),
+      saveToolBtn: document.getElementById("saveToolBtn"),
     };
 
     let threads = [];
     let activeThreadId = null;
-    let stagedAttachments = []; // { id, name, mime, isImage, dataUrl, textContent }
+    let toolsConfig = [];
+    let stagedAttachments = [];
     let abortController = null;
 
     function uid() {
-      return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }  function createThread(title = "New Chat") { return { id: uid(), title, updatedAt: Date.now(), messages: [], }; }  function getActiveThread() { return threads.find(t => t.id === activeThreadId) \vert{}\vert{} null; }  function loadToolsConfig() { try { const saved = JSON.parse(localStorage.getItem(TOOLS_KEY) \vert{}\vert{} "null"); if (Array.isArray(saved) && saved.length > 0) { toolsConfig = saved; return; } } catch (_) {} toolsConfig = structuredClone(BUILTIN_TOOLS); saveToolsConfig(); }  function saveToolsConfig() { try { localStorage.setItem(TOOLS_KEY, JSON.stringify(toolsConfig)); } catch (_) {} }  function getEnabledToolsPayload() { return toolsConfig .filter(t => t.enabled && t.schema?.function?.name) .map(t => t.schema); }  function renderToolChips() { els.toolsChipsContainer.innerHTML = ""; toolsConfig.forEach(tool => { const chip = document.createElement("label"); chip.className = `tool-chip ${tool.enabled ? "active" : ""}`;
+        chip.title = tool.schema?.function?.description || tool.label;
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(tool.enabled);
+        cb.onchange = () => {
+          tool.enabled = cb.checked;
+          saveToolsConfig();
+          renderToolChips();
+        };
+
+        const text = document.createElement("span");
+        text.textContent = tool.label || tool.schema?.function?.name;
+
+        chip.append(cb, text);
+
+        if (!tool.builtin) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "remove-custom";
+          del.textContent = "×";
+          del.title = "Remove custom tool";
+          del.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toolsConfig = toolsConfig.filter(item => item.id !== tool.id);
+            saveToolsConfig();
+            renderToolChips();
+          };
+          chip.appendChild(del);
+        }
+
+        els.toolsChipsContainer.appendChild(chip);
+      });
     }
 
-    function createThread(title = "New Chat") {
-      return {
-        id: uid(),
-        title,
-        updatedAt: Date.now(),
-        messages: [],
-      };
-    }
-
-    function getActiveThread() {
-      return threads.find(t => t.id === activeThreadId) || null;
-    }
-
-    function getApiKey() {
-      return els.apiKeyInput.value.trim();
-    }
-
-    function syncKeyIndicator() {
-      const hasKey = Boolean(getApiKey());
-      els.keyBadge.textContent = hasKey ? "Key Set" : "Key Required";
-      els.keyBadge.className = `key-badge ${hasKey ? "present" : "missing"}`;
+    function safeEvalMath(expr) {
+      const cleaned = String(expr || "").trim();
+      if (!cleaned) throw new Error("Empty math expression");
+      if (!/^[0-9+\-*/().%\s,Matha-zA-Z_]+$/.test(cleaned)) {
+        throw new Error("Disallowed characters in expression");
+      }
+      const forbidden = /\b(window|document|globalThis|eval|Function|fetch|localStorage|import|require|process)\b/;
+      if (forbidden.test(cleaned)) {
+        throw new Error("Disallowed identifier in expression");
+      }
+      const fn = new Function(`"use strict"; return (${cleaned});`); const result = fn(); if (typeof result !== "number" \vert{}\vert{} !Number.isFinite(result)) { throw new Error("Expression did not evaluate to a finite number"); } return String(result); }  function executeClientTool(name, argsObj) { if (name === "calculate") { return safeEvalMath(argsObj.expression); } if (name === "get_current_time") { const now = new Date(); return JSON.stringify({ iso: now.toISOString(), local: now.toLocaleString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone \vert{}\vert{} "local" }); } if (name === "format_json") { const parsed = JSON.parse(argsObj.json_string ?? "{}"); return JSON.stringify(parsed, null, 2); } if (name === "reverse_text") { return Array.from(String(argsObj.text ?? "")).reverse().join(""); } return JSON.stringify({ status: "executed_mock", tool: name, arguments: argsObj, note: "Custom tool executed on client; provide concrete logic in executeClientTool() if needed." }); }  function getApiKey() { return els.apiKeyInput.value.trim(); }  function syncKeyIndicator() { const hasKey = Boolean(getApiKey()); els.keyBadge.textContent = hasKey ? "Key Set" : "Key Required"; els.keyBadge.className = `key-badge ${hasKey ? "present" : "missing"}`;
       els.apiKeyInput.classList.toggle("needs-key", !hasKey);
     }
 
@@ -579,6 +915,7 @@
         els.baseUrlInput.value = saved.baseUrl || DEFAULT_NGROK_URL;
         els.apiKeyInput.value = saved.apiKey || "";
         els.customModelInput.value = saved.customModel || "";
+        els.codeModeToggle.checked = saved.codeMode !== undefined ? saved.codeMode : true;
         els.streamToggle.checked = saved.stream !== undefined ? saved.stream : true;
         if (saved.model) {
           ensureModelOption(saved.model);
@@ -601,12 +938,11 @@
           apiKey: els.apiKeyInput.value,
           model: els.modelSelect.value,
           customModel: els.customModelInput.value.trim(),
+          codeMode: els.codeModeToggle.checked,
           stream: els.streamToggle.checked,
           sidebarCollapsed: els.sidebar.classList.contains("collapsed"),
         }));
-      } catch (_) {
-        // Ignore storage quota errors on settings
-      }
+      } catch (_) {}
     }
 
     function saveThreads() {
@@ -622,6 +958,9 @@
               : Array.isArray(m.content)
                 ? m.content.filter(part => part.type === "text")
                 : m.content,
+            tool_calls: m.tool_calls,
+            tool_call_id: m.tool_call_id,
+            name: m.name,
             displayText: m.displayText,
             attachmentsMeta: (m.attachmentsMeta || []).map(a => ({
               name: a.name,
@@ -638,36 +977,7 @@
           threads: serializable,
         }));
       } catch (err) {
-        setStatus(`Storage warning: ${err.message}`, true);
-      }
-    }
-
-    function loadThreads() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(THREADS_KEY) || "null");
-        if (raw && Array.isArray(raw.threads) && raw.threads.length > 0) {
-          threads = raw.threads;
-          activeThreadId = threads.some(t => t.id === raw.activeThreadId)
-            ? raw.activeThreadId
-            : threads[0].id;
-          return;
-        }
-      } catch (_) {
-        // Fall through to fresh thread
-      }
-      const initial = createThread("New Chat");
-      threads = [initial];
-      activeThreadId = initial.id;
-      saveThreads();
-    }
-
-    function renderThreadList() {
-      els.threadList.innerHTML = "";
-      const sorted = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);
-
-      sorted.forEach(thread => {
-        const item = document.createElement("div");
-        item.className = `thread-item ${thread.id === activeThreadId ? "active" : ""}`;
+        setStatus(`Storage warning: ${err.message}`, true); } }  function loadThreads() { try { const raw = JSON.parse(localStorage.getItem(THREADS_KEY) \vert{}\vert{} "null"); if (raw && Array.isArray(raw.threads) && raw.threads.length > 0) { threads = raw.threads; activeThreadId = threads.some(t => t.id === raw.activeThreadId) ? raw.activeThreadId : threads[0].id; return; } } catch (_) {} const initial = createThread("New Chat"); threads = [initial]; activeThreadId = initial.id; saveThreads(); }  function renderThreadList() { els.threadList.innerHTML = ""; const sorted = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);  sorted.forEach(thread => { const item = document.createElement("div"); item.className = `thread-item ${thread.id === activeThreadId ? "active" : ""}`;
         item.onclick = () => selectThread(thread.id);
 
         const titleEl = document.createElement("span");
@@ -708,13 +1018,11 @@
         els.threadList.appendChild(item);
       });
 
-      els.threadCountLabel.textContent = `${threads.length} ${threads.length === 1 ? "chat" : "chats"}`;
+      els.threadCountLabel.textContent = `${threads.length}${threads.length === 1 ? "chat" : "chats"}`;
     }
 
     function selectThread(threadId) {
-      if (abortController) {
-        abortController.abort();
-      }
+      if (abortController) abortController.abort();
       activeThreadId = threadId;
       saveThreads();
       renderThreadList();
@@ -722,9 +1030,7 @@
     }
 
     function createNewThread() {
-      if (abortController) {
-        abortController.abort();
-      }
+      if (abortController) abortController.abort();
       const next = createThread("New Chat");
       threads.unshift(next);
       activeThreadId = next.id;
@@ -760,7 +1066,93 @@
       setStatus("All chats cleared.");
     }
 
+    function renderInlineText(container, text) {
+      const parts = text.split(/(`[^`\n]+`)/g);
+      parts.forEach(part => {
+        if (!part) return;
+        if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+          const codeEl = document.createElement("code");
+          codeEl.className = "inline-code";
+          codeEl.textContent = part.slice(1, -1);
+          container.appendChild(codeEl);
+        } else {
+          const span = document.createElement("span");
+          span.className = "prose-chunk";
+          span.textContent = part;
+          container.appendChild(span);
+        }
+      });
+    }
+
+    function renderRichContent(targetEl, rawText) {
+      targetEl.innerHTML = "";
+      const text = rawText ?? "";
+      const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)(?:```|$)/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = fenceRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          renderInlineText(targetEl, text.slice(lastIndex, match.index));
+        }
+
+        const lang = (match[1] || "code").trim();
+        const codeBody = (match[2] || "").replace(/\n$/, "");
+
+        const block = document.createElement("div");
+        block.className = "code-block";
+
+        const header = document.createElement("div");
+        header.className = "code-header";
+
+        const langLabel = document.createElement("span");
+        langLabel.textContent = lang;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-code-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(codeBody);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+          } catch (_) {
+            copyBtn.textContent = "Failed";
+          }
+        };
+
+        header.append(langLabel, copyBtn);
+
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        code.textContent = codeBody;
+        pre.appendChild(code);
+
+        block.append(header, pre);
+        targetEl.appendChild(block);
+
+        lastIndex = fenceRegex.lastIndex;
+      }
+
+      if (lastIndex < text.length) {
+        renderInlineText(targetEl, text.slice(lastIndex));
+      }
+    }
+
     function buildMessageElement(msg) {
+      if (msg.role === "tool") {
+        const box = document.createElement("div");
+        box.className = "message tool-trace";
+        const title = document.createElement("div");
+        title.className = "tool-trace-title";
+        title.textContent = `🛠 Tool Result: ${msg.name || msg.tool_call_id || "tool"}`;
+        const pre = document.createElement("pre");
+        pre.textContent = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content, null, 2);
+        box.append(title, pre);
+        return { box, body: pre };
+      }
+
       const box = document.createElement("div");
       box.className = `message ${msg.role}`;
 
@@ -771,7 +1163,12 @@
       box.appendChild(meta);
 
       const body = document.createElement("div");
-      body.textContent = msg.displayText ?? (typeof msg.content === "string" ? msg.content : "");
+      const contentStr = msg.displayText ?? (typeof msg.content === "string" ? msg.content : "");
+      if (msg.role === "assistant") {
+        renderRichContent(body, contentStr);
+      } else {
+        body.textContent = contentStr;
+      }
       box.appendChild(body);
 
       const atts = msg.attachmentsMeta || [];
@@ -803,7 +1200,7 @@
       if (!thread || thread.messages.length === 0) {
         const note = document.createElement("div");
         note.className = "message system-note";
-        note.innerHTML = `Connected to <code>https://foe-percolate-babied.ngrok-free.dev/</code>. Enter your <strong>API Key</strong>, pick or type a model, attach files/images, and send a message.`;
+        note.innerHTML = `Connected to <code>https://foe-percolate-babied.ngrok-free.dev/</code>. Enter your <strong>API Key</strong>, toggle tools on/off, attach files/images, and ask for code or chat.`;
         els.chatLog.appendChild(note);
         return;
       }
@@ -974,6 +1371,13 @@
       });
     }
 
+    function isCodePrompt(text, attachments) {
+      if (CODE_INTENT_REGEX.test(text || "")) return true;
+      return (attachments || []).some(a =>
+        !a.isImage && /\.(js|ts|jsx|tsx|py|html|css|sql|json|yaml|yml|sh|bash|c|cpp|h|hpp|java|go|rs|xml)$/i.test(a.name || "")
+      );
+    }
+
     function buildApiMessageContent(promptText, attachments) {
       const textFiles = attachments.filter(a => !a.isImage && a.textContent !== null);
       const imageFiles = attachments.filter(a => a.isImage && a.dataUrl);
@@ -1005,6 +1409,121 @@
       return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
 
+    function buildPayloadMessages(thread, codeRequested) {
+      const list = [];
+      if (codeRequested) {
+        list.push({
+          role: "system",
+          content: "You are a helpful software engineering assistant. When code is requested, provide complete, runnable, well-structured code inside fenced Markdown code blocks with the language specified (for example ```python or ```javascript), and keep explanations concise.",
+        });
+      }
+      thread.messages.forEach(m => {
+        if (m.role === "tool") {
+          list.push({
+            role: "tool",
+            tool_call_id: m.tool_call_id,
+            content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
+          });
+        } else if (m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+          list.push({
+            role: "assistant",
+            content: m.content || null,
+            tool_calls: m.tool_calls,
+          });
+        } else {
+          list.push({
+            role: m.role,
+            content: m.content,
+          });
+        }
+      });
+      return list;
+    }
+
+    async function requestCompletion(base, headers, model, messages, toolsPayload, useStream, onDelta) {
+      const body = {
+        model,
+        messages,
+        stream: useStream,
+      };
+      if (toolsPayload.length > 0) {
+        body.tools = toolsPayload;
+        body.tool_choice = "auto";
+      }
+
+      const response = await fetch(`${base}/v1/chat/completions`, {
+        method: "POST",
+        headers,
+        signal: abortController.signal,
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errText.slice(0, 300)}`);
+      }
+
+      if (!useStream) {
+        const data = await response.json();
+        const msg = data.choices?.[0]?.message || {};
+        return {
+          content: msg.content ?? "",
+          toolCalls: Array.isArray(msg.tool_calls) ? msg.tool_calls : [],
+        };
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let content = "";
+      const toolCallMap = new Map();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith("data:")) continue;
+          const payload = trimmed.slice(5).trim();
+          if (payload === "[DONE]") break;
+          try {
+            const parsed = JSON.parse(payload);
+            const delta = parsed.choices?.[0]?.delta;
+            if (!delta) continue;
+
+            if (delta.content) {
+              content += delta.content;
+              onDelta?.(content);
+            }
+
+            if (Array.isArray(delta.tool_calls)) {
+              for (const tc of delta.tool_calls) {
+                const idx = tc.index ?? 0;
+                const existing = toolCallMap.get(idx) || {
+                  id: tc.id || `call_${idx}`,
+                  type: "function",
+                  function: { name: "", arguments: "" },
+                };
+                if (tc.id) existing.id = tc.id;
+                if (tc.function?.name) existing.function.name += tc.function.name;
+                if (tc.function?.arguments) existing.function.arguments += tc.function.arguments;
+                toolCallMap.set(idx, existing);
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      return {
+        content,
+        toolCalls: Array.from(toolCallMap.values()),
+      };
+    }
+
     async function sendMessage() {
       const thread = getActiveThread();
       if (!thread) return;
@@ -1024,6 +1543,8 @@
       }
 
       const model = getActiveModel();
+      const codeRequested = els.codeModeToggle.checked && isCodePrompt(promptText, activeAttachments);
+      const toolsPayload = getEnabledToolsPayload();
       const apiContent = buildApiMessageContent(promptText, activeAttachments);
       const displayText = promptText.trim() || (activeAttachments.length ? `[Attached ${activeAttachments.length} file(s)]` : "");
 
@@ -1065,7 +1586,7 @@
       renderStagedFiles();
 
       const useStream = els.streamToggle.checked;
-      const assistantPlaceholder = {
+      let assistantPlaceholder = {
         role: "assistant",
         content: "",
         displayText: useStream ? "" : "Thinking...",
@@ -1073,98 +1594,125 @@
         modelLabel: model,
         time: formatTimeNow(),
       };
-      const { box: assistantBox, body: assistantBody } = buildMessageElement(assistantPlaceholder);
+      let { box: assistantBox, body: assistantBody } = buildMessageElement(assistantPlaceholder);
       els.chatLog.appendChild(assistantBox);
       els.chatLog.scrollTop = els.chatLog.scrollHeight;
-
-      const apiMessages = thread.messages.map(m => ({
-        role: m.role,
-        content: m.content,
-      }));
 
       els.sendBtn.disabled = true;
       els.stopBtn.disabled = false;
       abortController = new AbortController();
-      setStatus(`Sending to ${model} via ngrok...`);
 
-      let fullReply = "";
+      let currentReply = "";
 
       try {
-        const response = await fetch(`${base}/v1/chat/completions`, {
-          method: "POST",
-          headers,
-          signal: abortController.signal,
-          body: JSON.stringify({
+        for (let step = 0; step < 5; step++) {
+          currentReply = "";
+          setStatus(
+            toolsPayload.length > 0
+              ? `Sending to ${model} (${toolsPayload.length} tool(s) active)...`
+              : `Sending to ${model} via ngrok...`
+          );
+
+          const messagesSnapshot = buildPayloadMessages(thread, codeRequested);
+          const result = await requestCompletion(
+            base,
+            headers,
             model,
-            messages: apiMessages,
-            stream: useStream,
-          }),
-        });
-
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(`HTTP ${response.status}: ${errText.slice(0, 300)}`);
-        }
-
-        if (!useStream) {
-          const data = await response.json();
-          fullReply = data.choices?.[0]?.message?.content ?? "";
-          assistantBody.textContent = fullReply || "(Empty response)";
-        } else {
-          const reader = response.body.getReader();
-          const decoder = new TextDecoder();
-          let buffer = "";
-
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-
-            for (const line of lines) {
-              const trimmed = line.trim();
-              if (!trimmed || !trimmed.startsWith("data:")) continue;
-              const payload = trimmed.slice(5).trim();
-              if (payload === "[DONE]") break;
-              try {
-                const parsed = JSON.parse(payload);
-                const delta = parsed.choices?.[0]?.delta?.content;
-                if (delta) {
-                  fullReply += delta;
-                  assistantBody.textContent = fullReply;
-                  els.chatLog.scrollTop = els.chatLog.scrollHeight;
-                }
-              } catch (_) {
-                // Ignore non-JSON or custom SSE lines
-              }
+            messagesSnapshot,
+            toolsPayload,
+            useStream,
+            (partialText) => {
+              currentReply = partialText;
+              renderRichContent(assistantBody, partialText);
+              els.chatLog.scrollTop = els.chatLog.scrollHeight;
             }
-          }
-          if (!fullReply) {
-            assistantBody.textContent = "(No content tokens received)";
-          }
-        }
+          );
 
-        thread.messages.push({
-          role: "assistant",
-          content: fullReply,
-          displayText: fullReply || "(Empty response)",
-          attachmentsMeta: [],
-          modelLabel: model,
-          time: formatTimeNow(),
-        });
-        thread.updatedAt = Date.now();
-        saveThreads();
-        renderThreadList();
-        setStatus("Ready");
-      } catch (err) {
-        if (err.name === "AbortError") {
-          const stoppedText = (fullReply || "") + "\n[Generation stopped]";
-          assistantBody.textContent = stoppedText;
-          if (fullReply) {
+          currentReply = result.content || "";
+
+          if (result.toolCalls && result.toolCalls.length > 0) {
             thread.messages.push({
               role: "assistant",
-              content: fullReply,
+              content: currentReply,
+              tool_calls: result.toolCalls,
+              displayText: currentReply || `[Calling ${result.toolCalls.length} tool(s)...]`,
+              attachmentsMeta: [],
+              modelLabel: model,
+              time: formatTimeNow(),
+            });
+            renderRichContent(assistantBody, currentReply || `[Calling ${result.toolCalls.length} tool(s)...]`);
+
+            for (const call of result.toolCalls) {
+              const fnName = call.function?.name || "tool";
+              let parsedArgs = {};
+              try {
+                parsedArgs = call.function?.arguments ? JSON.parse(call.function.arguments) : {};
+              } catch (_) {
+                parsedArgs = { raw_arguments: call.function?.arguments };
+              }
+
+              setStatus(`Running tool: ${fnName}...`);
+              let toolOutput;
+              try {
+                toolOutput = executeClientTool(fnName, parsedArgs);
+              } catch (toolErr) {
+                toolOutput = JSON.stringify({ error: toolErr.message });
+              }
+
+              const toolMsg = {
+                role: "tool",
+                tool_call_id: call.id,
+                name: fnName,
+                content: toolOutput,
+                time: formatTimeNow(),
+              };
+              thread.messages.push(toolMsg);
+              const { box: traceBox } = buildMessageElement(toolMsg);
+              els.chatLog.appendChild(traceBox);
+              els.chatLog.scrollTop = els.chatLog.scrollHeight;
+            }
+
+            saveThreads();
+
+            // Prepare a fresh assistant bubble for the post-tool reply
+            currentReply = "";
+            assistantPlaceholder = {
+              role: "assistant",
+              content: "",
+              displayText: useStream ? "" : "Thinking...",
+              attachmentsMeta: [],
+              modelLabel: model,
+              time: formatTimeNow(),
+            };
+            ({ box: assistantBox, body: assistantBody } = buildMessageElement(assistantPlaceholder));
+            els.chatLog.appendChild(assistantBox);
+            els.chatLog.scrollTop = els.chatLog.scrollHeight;
+            continue;
+          }
+
+          renderRichContent(assistantBody, currentReply || "(Empty response)");
+          thread.messages.push({
+            role: "assistant",
+            content: currentReply,
+            displayText: currentReply || "(Empty response)",
+            attachmentsMeta: [],
+            modelLabel: model,
+            time: formatTimeNow(),
+          });
+          thread.updatedAt = Date.now();
+          saveThreads();
+          renderThreadList();
+          setStatus("Ready");
+          break;
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          const stoppedText = (currentReply || "") + "\n[Generation stopped]";
+          renderRichContent(assistantBody, stoppedText);
+          if (currentReply) {
+            thread.messages.push({
+              role: "assistant",
+              content: currentReply,
               displayText: stoppedText,
               attachmentsMeta: [],
               modelLabel: model,
@@ -1175,7 +1723,7 @@
           }
           setStatus("Stopped");
         } else {
-          assistantBody.textContent = `Error: ${err.message}`;
+          renderRichContent(assistantBody, `Error: ${err.message}`);
           setStatus(err.message, true);
         }
       } finally {
@@ -1184,6 +1732,38 @@
         abortController = null;
       }
     }
+
+    // Custom tool modal handlers
+    els.openAddToolBtn.addEventListener("click", () => {
+      els.customToolModal.classList.add("open");
+    });
+
+    els.cancelToolBtn.addEventListener("click", () => {
+      els.customToolModal.classList.remove("open");
+    });
+
+    els.saveToolBtn.addEventListener("click", () => {
+      try {
+        const schema = JSON.parse(els.customToolJsonInput.value);
+        const fnName = schema?.function?.name;
+        if (schema?.type !== "function" || !fnName) {
+          throw new Error("Tool JSON must have type: \"function\" and function.name");
+        }
+        toolsConfig.push({
+          id: uid(),
+          label: fnName,
+          enabled: true,
+          builtin: false,
+          schema,
+        });
+        saveToolsConfig();
+        renderToolChips();
+        els.customToolModal.classList.remove("open");
+        setStatus(`Added and enabled custom tool: ${fnName}`);
+      } catch (err) {
+        alert(`Invalid tool schema: ${err.message}`);
+      }
+    });
 
     // Event wiring
     els.toggleSidebarBtn.addEventListener("click", () => {
@@ -1223,7 +1803,7 @@
       setStatus("Current chat cleared.");
     });
 
-    [els.baseUrlInput, els.apiKeyInput, els.modelSelect, els.customModelInput, els.streamToggle].forEach(el => {
+    [els.baseUrlInput, els.apiKeyInput, els.modelSelect, els.customModelInput, els.codeModeToggle, els.streamToggle].forEach(el => {
       el.addEventListener("change", saveSettings);
     });
 
@@ -1240,7 +1820,9 @@
     });
 
     loadSettings();
+    loadToolsConfig();
     loadThreads();
+    renderToolChips();
     renderThreadList();
     renderActiveChatLog();
     if (getApiKey()) {
