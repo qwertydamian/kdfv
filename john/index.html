@@ -1829,5 +1829,19 @@
       setStatus("API key loaded. Ready.");
     }
   </script>
+  <script>
+  // Close custom tool modal on Escape or clicking outside the dialog box
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && els.customToolModal?.classList.contains("open")) {
+      els.customToolModal.classList.remove("open");
+    }
+  });
+
+  els.customToolModal?.addEventListener("click", (e) => {
+    if (e.target === els.customToolModal) {
+      els.customToolModal.classList.remove("open");
+    }
+  });
+</script>
 </body>
 </html>
