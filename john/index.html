@@ -4,337 +4,258 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Unsloth Studio — AI Chat</title>
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
-                    },
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
                     colors: {
                         surface: {
-                            950: '#09090b',
-                            900: '#0f1117',
-                            850: '#151821',
-                            800: '#1c202d',
-                            750: '#242938',
-                            700: '#2e3447'
-                        },
-                        accent: {
-                            400: '#818cf8',
-                            500: '#6366f1',
-                            600: '#4f46e5'
+                            800: '#1e2230',
+                            850: '#161925',
+                            900: '#11141e',
+                            950: '#0a0c12'
                         }
                     }
                 }
             }
-        }
+        };
     </script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Highlight.js for Syntax Highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <!-- Marked.js for Markdown Rendering -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- DOMPurify for Safe HTML -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Custom Scrollbars */
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        /* Custom subtle scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #2e3447; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
-
-        /* Markdown Prose Styles */
-        .prose-dark { color: #e2e8f0; line-height: 1.65; font-size: 0.9375rem; }
+        ::-webkit-scrollbar-thumb { background: #2d3348; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #434c6b; }
+        .fade-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        /* Markdown prose styles */
+        .prose-dark { color: #e2e8f0; line-height: 1.65; font-size: 0.925rem; }
         .prose-dark p { margin-bottom: 0.75rem; }
         .prose-dark p:last-child { margin-bottom: 0; }
-        .prose-dark ul, .prose-dark ol { margin: 0.5rem 0 0.75rem 1.4rem; }
+        .prose-dark h1, .prose-dark h2, .prose-dark h3 { color: #f8fafc; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .prose-dark h1 { font-size: 1.25rem; }
+        .prose-dark h2 { font-size: 1.1rem; }
+        .prose-dark ul, .prose-dark ol { padding-left: 1.25rem; margin-bottom: 0.75rem; }
         .prose-dark ul { list-style-type: disc; }
         .prose-dark ol { list-style-type: decimal; }
         .prose-dark li { margin-bottom: 0.25rem; }
-        .prose-dark h1, .prose-dark h2, .prose-dark h3, .prose-dark h4 { color: #f8fafc; font-weight: 600; margin-top: 1.1rem; margin-bottom: 0.5rem; }
-        .prose-dark h1 { font-size: 1.35rem; }
-        .prose-dark h2 { font-size: 1.15rem; }
-        .prose-dark h3 { font-size: 1.05rem; }
-        .prose-dark a { color: #818cf8; text-decoration: underline; text-underline-offset: 2px; }
-        .prose-dark blockquote { border-left: 3px solid #6366f1; padding-left: 0.9rem; color: #94a3b8; margin: 0.75rem 0; font-style: italic; }
-        .prose-dark code:not(pre code) {
-            background: #1e2433; color: #c7d2fe; padding: 0.15rem 0.35rem;
-            border-radius: 0.3rem; font-family: 'JetBrains Mono', monospace; font-size: 0.84em;
-        }
-        .prose-dark table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
-        .prose-dark th, .prose-dark td { border: 1px solid #2e3447; padding: 0.45rem 0.65rem; text-align: left; }
-        .prose-dark th { background: #151821; color: #f1f5f9; font-weight: 600; }
-        .prose-dark hr { border-color: #2e3447; margin: 1rem 0; }
-
-        /* Code Block Wrapper */
-        .code-block-wrapper { margin: 0.75rem 0; border-radius: 0.65rem; overflow: hidden; border: 1px solid #2e3447; background: #0d1117; }
-        .code-block-header { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.75rem; background: #161b22; border-bottom: 1px solid #2e3447; font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
-        .code-block-wrapper pre { margin: 0; padding: 0.85rem; overflow-x: auto; font-size: 0.83rem; line-height: 1.5; }
-        .code-block-wrapper pre code { background: transparent; padding: 0; }
-
-        /* Typing Cursor Animation */
-        .streaming-cursor::after {
-            content: '▋';
-            display: inline-block;
-            color: #818cf8;
-            animation: blink 1s step-end infinite;
-            margin-left: 2px;
-        }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-        /* Search Highlight */
-        mark.search-hl { background: rgba(99, 102, 241, 0.35); color: #e0e7ff; border-radius: 2px; padding: 0 2px; }
-
-        /* Smooth Fade */
-        .fade-in { animation: fadeIn 0.2s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .prose-dark a { color: #818cf8; text-decoration: underline; }
+        .prose-dark blockquote { border-left: 3px solid #4f46e5; padding-left: 0.75rem; color: #94a3b8; margin: 0.75rem 0; }
+        .prose-dark code:not(pre code) { background: #1e2230; color: #a5b4fc; padding: 0.15rem 0.35rem; border-radius: 0.375rem; font-size: 0.85em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .prose-dark pre { background: #0a0c12; border: 1px solid #23283a; border-radius: 0.75rem; overflow: hidden; margin: 0.75rem 0; }
+        .prose-dark pre code { display: block; padding: 0.85rem 1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.5; color: #e2e8f0; }
+        .prose-dark table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.85rem; }
+        .prose-dark th, .prose-dark td { border: 1px solid #2d3348; padding: 0.45rem 0.65rem; text-align: left; }
+        .prose-dark th { background: #161925; color: #f1f5f9; }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     </style>
 </head>
-<body class="bg-surface-950 text-slate-100 h-screen w-screen overflow-hidden flex font-sans antialiased">
+<body class="bg-surface-950 text-slate-100 h-screen flex overflow-hidden selection:bg-indigo-500/30">
 
     <!-- Mobile Sidebar Backdrop -->
-    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
-    <!-- LEFT SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-surface-900 border-r border-slate-800/80 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
-        <!-- Sidebar Header -->
-        <div class="p-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-surface-900 border-r border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+        <!-- Brand Header -->
+        <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
                     <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
                 </div>
-                <div class="truncate">
-                    <div class="font-semibold text-sm tracking-tight text-white">Unsloth Studio</div>
-                    <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
-                        <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-                        <span id="statusText" class="truncate">Connecting...</span>
-                    </div>
+                <div>
+                    <h1 class="text-sm font-bold text-white leading-tight">Unsloth Studio</h1>
+                    <p class="text-[10px] text-slate-400">OpenAI-Compatible Chat</p>
                 </div>
             </div>
-            <button onclick="createNewChat()" title="New Chat" class="p-2 rounded-lg bg-accent-600 hover:bg-accent-500 text-white transition shadow-sm shrink-0">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+            <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
 
-        <!-- Global Search Bar -->
-        <div class="p-3 border-b border-slate-800/60">
+        <!-- New Chat & Global Search -->
+        <div class="p-3 space-y-2.5">
+            <button onclick="createNewChat()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition shadow-md shadow-indigo-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i> New Conversation
+            </button>
             <div class="relative">
-                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input id="globalSearchInput" type="text" placeholder="Search chats & messages..." oninput="renderConversationList()" class="w-full bg-surface-850 border border-slate-700/70 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-accent-500 transition">
-                <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="globalSearchInput" type="text" placeholder="Search all chats..." oninput="renderSidebar()" class="w-full bg-surface-850 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500/70">
             </div>
         </div>
 
-        <!-- Navigation Tabs (Chats / Characters) -->
-        <div class="px-3 pt-2.5 flex gap-1.5">
-            <button id="tabChatsBtn" onclick="switchSidebarTab('chats')" class="flex-1 py-1.5 text-xs font-medium rounded-lg bg-surface-800 text-white border border-slate-700/70 transition flex items-center justify-center gap-1.5">
-                <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Chats
-            </button>
-            <button id="tabCharsBtn" onclick="switchSidebarTab('characters')" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 hover:bg-surface-850 transition flex items-center justify-center gap-1.5">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i> Characters
-            </button>
+        <!-- Active Character Card Mini Preview -->
+        <div id="sidebarCharPreview" class="mx-3 mb-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800/80 flex items-center gap-2.5 cursor-pointer hover:border-indigo-500/40 transition" onclick="openModal('charactersModal')">
+            <img id="sidebarCharAvatar" src="https://placehold.co/40x40/1e2230/818cf8?text=AI" alt="Character" class="w-8 h-8 rounded-lg object-cover border border-slate-700 shrink-0">
+            <div class="min-w-0 flex-1">
+                <div id="sidebarCharName" class="text-xs font-semibold text-white truncate">Default Assistant</div>
+                <div class="text-[10px] text-slate-400 truncate">Click to manage characters</div>
+            </div>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
         </div>
 
         <!-- Conversation List -->
-        <div id="conversationList" class="flex-1 overflow-y-auto p-2.5 space-y-1">
-            <!-- Populated by JS -->
-        </div>
+        <div class="flex-1 overflow-y-auto px-2 py-1 space-y-1" id="conversationList"></div>
 
-        <!-- Characters Quick List (Hidden by default) -->
-        <div id="sidebarCharactersList" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 hidden">
-            <!-- Populated by JS -->
-        </div>
-
-        <!-- Sidebar Footer Actions -->
-        <div class="p-2.5 border-t border-slate-800/80 bg-surface-900 space-y-1.5">
-            <div class="grid grid-cols-2 gap-1.5">
-                <button onclick="openModal('toolsModal')" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg bg-surface-850 hover:bg-surface-800 border border-slate-700/60 text-xs font-medium text-slate-200 transition">
-                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-indigo-400"></i>
-                    <span>Tools</span>
-                    <span id="sidebarToolsBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px]">0</span>
-                </button>
-                <button onclick="openModal('settingsModal')" class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg bg-surface-850 hover:bg-surface-800 border border-slate-700/60 text-xs font-medium text-slate-200 transition">
-                    <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span>Settings</span>
-                </button>
-            </div>
-            <div class="flex items-center justify-between gap-1 pt-0.5 px-1">
-                <div class="flex gap-1">
-                    <button onclick="exportHistory()" title="Export all history JSON" class="p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-surface-800 rounded-md transition text-[11px] flex items-center gap-1">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
-                    </button>
-                    <label title="Import history JSON" class="p-1.5 text-slate-400 hover:text-indigo-300 hover:bg-surface-800 rounded-md transition text-[11px] flex items-center gap-1 cursor-pointer">
-                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
-                        <input type="file" accept=".json" class="hidden" onchange="importHistory(event)">
-                    </label>
-                </div>
-                <button onclick="promptClearAllHistory()" title="Clear all chats" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-surface-800 rounded-md transition text-[11px] flex items-center gap-1">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
-                </button>
-            </div>
+        <!-- Bottom Action Nav -->
+        <div class="p-3 border-t border-slate-800/80 grid grid-cols-3 gap-1.5 bg-surface-900">
+            <button onclick="openModal('charactersModal')" class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-slate-400 hover:text-white hover:bg-surface-800 transition text-[10px] font-medium">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                Characters
+            </button>
+            <button onclick="openModal('toolsModal')" class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-slate-400 hover:text-white hover:bg-surface-800 transition text-[10px] font-medium">
+                <i data-lucide="wrench" class="w-4 h-4"></i>
+                Tools
+            </button>
+            <button onclick="openModal('settingsModal')" class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-slate-400 hover:text-white hover:bg-surface-800 transition text-[10px] font-medium">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                Settings
+            </button>
         </div>
     </aside>
 
     <!-- MAIN CHAT AREA -->
     <main class="flex-1 flex flex-col min-w-0 bg-surface-950 relative">
-        <!-- Top Header -->
-        <header class="h-14 border-b border-slate-800/80 bg-surface-900/70 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0">
+        <!-- Header -->
+        <header class="h-14 border-b border-slate-800/80 bg-surface-900/70 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-20">
             <div class="flex items-center gap-2.5 min-w-0">
-                <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-surface-800 text-slate-300">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+                <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                    <i data-lucide="menu" class="w-4 h-4"></i>
                 </button>
-                <!-- Active Character / Chat Info -->
-                <div id="activeCharAvatar" class="w-8 h-8 rounded-full bg-surface-800 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                    <i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i>
-                </div>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h1 id="activeChatTitle" class="text-sm font-semibold text-white truncate">New Conversation</h1>
-                        <span id="activeCharBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-500/15 text-purple-300 border border-purple-500/30 truncate max-w-[140px]"></span>
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] text-slate-400">
-                        <span id="activeModelDisplay" class="truncate max-w-[180px] sm:max-w-[260px] font-mono">No model selected</span>
-                        <span id="activeToolsHeaderBadge" class="hidden items-center gap-1 px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] cursor-pointer hover:bg-indigo-500/25" onclick="openModal('toolsModal')">
-                            <i data-lucide="wrench" class="w-2.5 h-2.5"></i> <span id="activeToolsHeaderCount">0</span> tools
-                        </span>
+                    <h2 id="activeChatTitle" class="text-sm font-semibold text-white truncate">New Conversation</h2>
+                    <div class="flex items-center gap-2 text-[10px] text-slate-400">
+                        <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span id="connectionLabel" class="truncate">Connecting...</span>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="openModal('charactersModal')" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-slate-700/70 text-xs text-slate-200 transition">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
-                    <span>Characters</span>
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Model Selector -->
+                <div class="hidden sm:flex items-center gap-1.5 bg-surface-850 border border-slate-700/70 rounded-lg px-2 py-1">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <select id="headerModelSelect" onchange="changeModel(this.value)" class="bg-transparent text-xs text-slate-200 focus:outline-none max-w-[180px] truncate cursor-pointer">
+                        <option value="">Loading models...</option>
+                    </select>
+                </div>
+                <button onclick="fetchModels(true)" title="Refresh Models" class="p-2 rounded-lg border border-slate-700/70 bg-surface-850 text-slate-300 hover:text-white hover:bg-surface-800 transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                 </button>
-                <button onclick="toggleToolsForChat()" id="chatToolsToggleBtn" title="Toggle Tools for this chat" class="p-2 rounded-lg border border-slate-700/70 bg-surface-850 hover:bg-surface-800 text-slate-300 transition">
-                    <i data-lucide="wrench" class="w-4 h-4"></i>
-                </button>
-                <button onclick="testConnection(true)" title="Test API Connection & Refresh Models" class="p-2 rounded-lg border border-slate-700/70 bg-surface-850 hover:bg-surface-800 text-slate-300 transition">
-                    <i data-lucide="refresh-cw" class="w-4 h-4" id="refreshConnIcon"></i>
+                <button id="chatToolsToggleBtn" onclick="toggleChatTools()" title="Toggle Tools for this Chat" class="p-2 rounded-lg border border-indigo-500/50 bg-indigo-500/15 text-indigo-300 transition">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
         </header>
 
-        <!-- Error / Warning Banner -->
-        <div id="errorBanner" class="hidden mx-4 mt-3 px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-start justify-between gap-3">
-            <div class="flex items-start gap-2.5">
-                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
-                <div id="errorBannerText" class="leading-relaxed"></div>
-            </div>
-            <button onclick="hideError()" class="text-rose-300 hover:text-white shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
+        <!-- Messages Stream -->
+        <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 space-y-5"></div>
 
-        <!-- Messages Container -->
-        <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 py-6 space-y-5 scroll-smooth">
-            <!-- Empty state or messages populated by JS -->
-        </div>
-
-        <!-- Composer Footer -->
-        <div class="border-t border-slate-800/80 bg-surface-950/90 backdrop-blur-md px-3 sm:px-6 py-3 shrink-0">
+        <!-- Composer Area -->
+        <div class="p-3 sm:p-4 border-t border-slate-800/80 bg-surface-900/50 backdrop-blur-md shrink-0">
             <div class="max-w-4xl mx-auto">
-                <div class="relative bg-surface-850 border border-slate-700/80 rounded-2xl shadow-xl focus-within:border-accent-500/80 focus-within:ring-1 focus-within:ring-accent-500/30 transition">
-                    <textarea id="messageInput" rows="1" placeholder="Message your Unsloth model... (Enter to send, Shift+Enter for newline)" class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm px-4 pt-3.5 pb-12 resize-none focus:outline-none max-h-48 overflow-y-auto rounded-2xl"></textarea>
-                    
+                <div class="relative rounded-2xl bg-surface-850 border border-slate-700/80 focus-within:border-indigo-500/80 shadow-lg transition">
+                    <textarea id="messageInput" rows="2" placeholder="Message Unsloth AI... (Enter to send, Shift+Enter for new line)" onkeydown="handleInputKeydown(event)" oninput="autoResizeTextarea(this)" class="w-full bg-transparent px-4 pt-3.5 pb-12 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none max-h-48"></textarea>
+
+                    <!-- Composer Bottom Toolbar -->
                     <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between">
                         <div class="flex items-center gap-1.5">
+                            <button onclick="toggleQuickWebSearch()" id="composerSearchBtn" title="Toggle Web Search" class="px-2 py-1 rounded-lg text-[11px] font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 transition flex items-center gap-1">
+                                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Web Search</span>
+                            </button>
                             <button onclick="openModal('toolsModal')" class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-indigo-300 hover:bg-surface-800 transition flex items-center gap-1">
                                 <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
                                 <span class="hidden sm:inline">Tools</span>
                             </button>
-                            <button onclick="openModal('charactersModal')" class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-purple-300 hover:bg-surface-800 transition flex items-center gap-1">
-                                <i data-lucide="user-circle" class="w-3.5 h-3.5"></i>
-                                <span class="hidden sm:inline">Character</span>
+                            <button onclick="openModal('settingsModal')" class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white hover:bg-surface-800 transition flex items-center gap-1">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Search & API</span>
                             </button>
-                            <span id="streamStatusPill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] text-slate-500 bg-surface-900 border border-slate-800">
-                                Stream ON
-                            </span>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <button id="stopBtn" onclick="stopGeneration()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+
+                        <div class="flex items-center gap-2">
+                            <button id="stopBtn" onclick="stopGeneration()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-medium flex items-center gap-1.5 transition">
                                 <i data-lucide="square" class="w-3 h-3 fill-current"></i> Stop
                             </button>
-                            <button id="sendBtn" onclick="sendMessage()" class="p-2 rounded-xl bg-accent-600 hover:bg-accent-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition shadow-sm">
-                                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            <button id="sendBtn" onclick="sendMessage()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-md shadow-indigo-600/20">
+                                <span>Send</span>
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
                 </div>
-                <div class="text-[10px] text-slate-500 text-center mt-1.5">
-                    Connected locally via browser to your OpenAI-compatible Unsloth endpoint. Keys & chats are stored only in <code class="text-slate-400">localStorage</code>.
+                <div class="mt-2 flex items-center justify-between text-[10px] text-slate-500 px-1">
+                    <span id="composerHint">Connected to Unsloth endpoint with ngrok header</span>
+                    <span id="activeToolsBadge">0 tools active</span>
                 </div>
             </div>
         </div>
     </main>
 
+    <!-- =========================================================
+         MODALS: SETTINGS, TOOLS, CHARACTERS
+    ========================================================== -->
+
     <!-- SETTINGS MODAL -->
-    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-xl bg-surface-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i>
-                    <h2 class="font-semibold text-base text-white">API & Generation Settings</h2>
+                    <h3 class="text-sm font-semibold text-white">API & Search Settings</h3>
                 </div>
-                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
-            <div class="p-5 overflow-y-auto space-y-4 text-sm">
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Base URL (OpenAI-Compatible)</label>
-                    <input id="settingBaseUrl" type="text" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-accent-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">API Key</label>
-                    <div class="relative">
-                        <input id="settingApiKey" type="password" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 pr-10 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-accent-500">
-                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
-                            <i data-lucide="eye" class="w-4 h-4"></i>
-                        </button>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Unsloth Base URL</label>
+                        <input id="settingBaseUrl" type="text" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500">
                     </div>
-                </div>
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="text-xs font-medium text-slate-300">Model Name</label>
-                        <button onclick="fetchModels(true)" class="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
-                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Fetch Models
-                        </button>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">API Key</label>
+                        <input id="settingApiKey" type="password" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500">
                     </div>
-                    <select id="settingModelSelect" onchange="syncModelFromSelect()" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 mb-2 focus:outline-none focus:border-accent-500">
-                        <option value="">-- Click Fetch Models or enter manually --</option>
-                    </select>
-                    <input id="settingModelManual" type="text" placeholder="Manual model name fallback..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 font-mono focus:outline-none focus:border-accent-500">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Model</label>
+                        <div class="flex gap-2">
+                            <select id="settingModelSelect" class="flex-1 bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></select>
+                            <button type="button" onclick="fetchModels(true)" class="px-3 py-2 rounded-lg bg-surface-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">Fetch</button>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+                <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Temperature: <span id="tempVal" class="text-indigo-400 font-mono">0.7</span></label>
-                        <input id="settingTemp" type="range" min="0" max="2" step="0.05" oninput="document.getElementById('tempVal').textContent=this.value" class="w-full accent-indigo-500">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Temperature</label>
+                        <input id="settingTemp" type="number" step="0.05" min="0" max="2" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Top P: <span id="topPVal" class="text-indigo-400 font-mono">0.9</span></label>
-                        <input id="settingTopP" type="range" min="0" max="1" step="0.05" oninput="document.getElementById('topPVal').textContent=this.value" class="w-full accent-indigo-500">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Top P</label>
+                        <input id="settingTopP" type="number" step="0.05" min="0" max="1" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Max Tokens</label>
-                        <input id="settingMaxTokens" type="number" min="64" max="32768" step="64" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-accent-500">
+                        <input id="settingMaxTokens" type="number" min="64" max="32768" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Global System Prompt Override (used when no character is active)</label>
-                    <textarea id="settingSystemPrompt" rows="3" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Default System Prompt</label>
+                    <textarea id="settingSystemPrompt" rows="2" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
                 </div>
 
                 <label class="flex items-center justify-between p-3 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer">
@@ -345,195 +266,168 @@
                     <input id="settingStream" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded">
                 </label>
 
+                <!-- Built-in Web Search Settings -->
+                <div class="pt-3 border-t border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="text-xs font-semibold text-white">Web Search Integration</span>
+                            <span id="searchStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700">Untested</span>
+                        </div>
+                        <button type="button" onclick="testSearchEndpoint()" class="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-medium">
+                            <i data-lucide="activity" class="w-3 h-3"></i> Test Search Endpoint
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Search Mode</label>
+                            <select id="settingSearchMode" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                                <option value="auto">Auto (Try Unsloth → Fallback)</option>
+                                <option value="native">Unsloth Built-in (Native)</option>
+                                <option value="fallback">Client-Side Multi-Search (Fallback)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Max Results</label>
+                            <input id="settingSearchMaxResults" type="number" min="1" max="15" value="5" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Unsloth Search Endpoint Path (relative to Base URL or full URL)</label>
+                        <input id="settingSearchPath" type="text" placeholder="/search" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Optional Tavily / SearXNG / Brave URL</label>
+                            <input id="settingFallbackSearchUrl" type="text" placeholder="https://api.tavily.com/search" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Optional Search API Key</label>
+                            <input id="settingFallbackSearchKey" type="password" placeholder="tvly-... or BSA..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <label class="flex items-center justify-between p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-medium text-white">Auto-Search before reply</div>
+                            <div class="text-[11px] text-slate-400">Automatically runs web search on every prompt when Web Search is active</div>
+                        </div>
+                        <input id="settingAutoSearch" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded">
+                    </label>
+                </div>
+
                 <div class="text-[11px] text-slate-400 bg-surface-850/60 border border-slate-800 rounded-lg p-2.5">
-                    Header <code class="text-indigo-300">ngrok-skip-browser-warning: true</code> is automatically attached to all API requests.
+                    Every request automatically includes <code class="text-indigo-300">ngrok-skip-browser-warning: true</code> and <code class="text-indigo-300">Authorization: Bearer ...</code>.
                 </div>
             </div>
-            <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-between bg-surface-900">
-                <button onclick="resetSettingsDefaults()" class="text-xs text-slate-400 hover:text-rose-400 transition">Reset Defaults</button>
-                <div class="flex gap-2">
-                    <button onclick="closeModal('settingsModal')" class="px-3.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-750 text-xs font-medium text-slate-200">Cancel</button>
-                    <button onclick="saveSettings()" class="px-4 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 text-xs font-medium text-white">Save Settings</button>
-                </div>
+            <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 bg-surface-900">
+                <button onclick="closeModal('settingsModal')" class="px-3.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-surface-800">Cancel</button>
+                <button onclick="saveSettingsFromModal()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Save Settings</button>
             </div>
         </div>
     </div>
 
     <!-- TOOLS MODAL -->
-    <div id="toolsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+    <div id="toolsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-xl bg-surface-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="wrench" class="w-4 h-4 text-indigo-400"></i>
-                    <h2 class="font-semibold text-base text-white">Tools & Function Calling</h2>
+                    <h3 class="text-sm font-semibold text-white">Client-Side Tools</h3>
                 </div>
-                <button onclick="closeModal('toolsModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="closeModal('toolsModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
-                <label class="flex items-center justify-between p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 cursor-pointer">
+                <label class="flex items-center justify-between p-3 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer">
                     <div>
-                        <div class="text-xs font-semibold text-indigo-200">Enable Tools Globally</div>
-                        <div class="text-[11px] text-slate-400">Sends OpenAI-compatible <code class="text-indigo-300">tools</code> definitions & executes results client-side</div>
+                        <div class="text-xs font-semibold text-white">Global Tools Enabled</div>
+                        <div class="text-[11px] text-slate-400">Allow the model to invoke enabled tools during chat</div>
                     </div>
-                    <input id="globalToolsEnabledToggle" type="checkbox" onchange="toggleGlobalTools(this.checked)" class="w-4 h-4 accent-indigo-500 rounded">
+                    <input id="globalToolsCheckbox" type="checkbox" onchange="toggleGlobalTools(this.checked)" class="w-4 h-4 accent-indigo-500 rounded">
                 </label>
 
-                <div id="toolsListContainer" class="space-y-2.5">
-                    <!-- Populated by JS -->
-                </div>
+                <div id="toolsList" class="space-y-2"></div>
 
-                <!-- Add Custom Tool -->
+                <!-- Add Custom JSON Tool -->
                 <div class="pt-3 border-t border-slate-800 space-y-2">
-                    <h3 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                        <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i> Add Custom JSON Tool Definition
-                    </h3>
-                    <textarea id="customToolJson" rows="6" placeholder='{
-  "type": "function",
-  "function": {
-    "name": "my_custom_tool",
-    "description": "Describe what this tool does",
-    "parameters": {
-      "type": "object",
-      "properties": { "query": { "type": "string" } },
-      "required": ["query"]
-    }
-  }
-}' class="w-full bg-surface-950 border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-accent-500"></textarea>
-                    <div class="flex justify-end">
-                        <button onclick="addCustomTool()" class="px-3.5 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 text-xs font-medium text-white">Add Tool</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CHARACTERS MODAL -->
-    <div id="charactersModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="users" class="w-4 h-4 text-purple-400"></i>
-                    <h2 class="font-semibold text-base text-white">Character Library</h2>
-                    <span class="text-[11px] text-slate-400 hidden sm:inline">(Tavern / V2 Card Compatible)</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <label class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-750 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer flex items-center gap-1.5">
-                        <i data-lucide="upload" class="w-3.5 h-3.5 text-purple-400"></i> Import Card
-                        <input type="file" accept=".json" class="hidden" onchange="importCharacterCard(event)">
-                    </label>
-                    <button onclick="newCharacterForm()" class="px-3 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 text-xs font-medium text-white flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> New
+                    <div class="text-xs font-semibold text-white">Add Custom Tool (OpenAI JSON Schema)</div>
+                    <textarea id="customToolJson" rows="5" placeholder='{"type":"function","function":{"name":"my_tool","description":"...","parameters":{"type":"object","properties":{}}}}' class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-2 text-[11px] text-slate-100 font-mono focus:outline-none focus:border-indigo-500"></textarea>
+                    <button onclick="addCustomTool()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Custom Tool
                     </button>
-                    <button onclick="closeModal('charactersModal')" class="text-slate-400 hover:text-white ml-1"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
             </div>
+            <div class="px-5 py-3 border-t border-slate-800 flex justify-end">
+                <button onclick="closeModal('toolsModal')" class="px-4 py-1.5 rounded-lg bg-surface-800 hover:bg-slate-700 text-xs text-white">Done</button>
+            </div>
+        </div>
+    </div>
 
-            <div class="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[420px]">
-                <!-- List Column -->
-                <div id="charactersModalList" class="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto p-3 space-y-2 max-h-60 md:max-h-full">
-                    <!-- Populated by JS -->
+    <!-- CHARACTERS MODAL (SillyTavern V2 Import/Export) -->
+    <div id="charactersModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-2xl bg-surface-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+                    <h3 class="text-sm font-semibold text-white">Characters (SillyTavern V2)</h3>
+                </div>
+                <button onclick="closeModal('charactersModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer flex items-center gap-1.5 transition">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON / PNG Card
+                        <input type="file" accept=".json,.png" onchange="importCharacterFile(event)" class="hidden">
+                    </label>
+                    <button onclick="exportActiveCharacter()" class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Active (V2 JSON)
+                    </button>
+                    <button onclick="createNewCharacterPrompt()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> New Character
+                    </button>
                 </div>
 
-                <!-- Editor / Form Column -->
-                <div id="characterEditorPane" class="md:col-span-7 overflow-y-auto p-4 space-y-3 text-xs">
-                    <div class="flex items-center justify-between">
-                        <h3 id="charFormTitle" class="text-sm font-semibold text-white">Create Character</h3>
-                        <div class="flex gap-1.5">
-                            <button id="exportCharBtn" onclick="exportSelectedCharacter()" class="hidden px-2.5 py-1 rounded-md bg-surface-800 hover:bg-surface-750 border border-slate-700 text-slate-200 flex items-center gap-1">
-                                <i data-lucide="download" class="w-3 h-3"></i> Export V2 JSON
-                            </button>
-                            <button id="deleteCharBtn" onclick="deleteSelectedCharacter()" class="hidden px-2.5 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 flex items-center gap-1">
-                                <i data-lucide="trash-2" class="w-3 h-3"></i> Delete
-                            </button>
-                        </div>
-                    </div>
-
-                    <input type="hidden" id="charId">
-                    <div class="flex items-center gap-3">
-                        <div id="charAvatarPreview" class="w-14 h-14 rounded-xl bg-surface-850 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                            <i data-lucide="user" class="w-6 h-6 text-slate-500"></i>
-                        </div>
-                        <div class="flex-1 space-y-1.5">
-                            <input id="charAvatarUrl" type="text" placeholder="Avatar URL or upload image..." oninput="updateCharAvatarPreview(this.value)" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500">
-                            <label class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer">
-                                <i data-lucide="image" class="w-3 h-3"></i> Upload Avatar Image
-                                <input type="file" accept="image/*" class="hidden" onchange="uploadCharAvatar(event)">
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-slate-300 font-medium mb-1">Name *</label>
-                        <input id="charName" type="text" placeholder="e.g., Nova, Seraphina, Code Reviewer..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500">
-                    </div>
-
+                <!-- Character Editor Form (toggleable) -->
+                <div id="charEditorPanel" class="hidden p-4 rounded-xl bg-surface-850 border border-slate-700 space-y-3">
+                    <div class="text-xs font-semibold text-white">Create Character</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block text-slate-300 font-medium mb-1">Description</label>
-                            <textarea id="charDescription" rows="2" placeholder="Role, background, lore..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-slate-300 font-medium mb-1">Personality</label>
-                            <textarea id="charPersonality" rows="2" placeholder="Witty, concise, analytical..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
-                        </div>
+                        <input id="newCharName" type="text" placeholder="Name (e.g., Nova)" class="bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <input id="newCharAvatar" type="text" placeholder="Avatar URL (optional)" class="bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
                     </div>
-
-                    <div>
-                        <label class="block text-slate-300 font-medium mb-1">Scenario</label>
-                        <textarea id="charScenario" rows="2" placeholder="Current setting or context..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-slate-300 font-medium mb-1">System Prompt</label>
-                        <textarea id="charSystemPrompt" rows="3" placeholder="You are {{char}}. Stay in character..." class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-slate-300 font-medium mb-1">First Message (Greeting)</label>
-                        <textarea id="charFirstMes" rows="2" placeholder="Hello! How can I assist you today?" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 focus:outline-none focus:border-accent-500"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-slate-300 font-medium mb-1">Example Dialogue</label>
-                        <textarea id="charMesExample" rows="2" placeholder="<START>&#10;{{user}}: Hi&#10;{{char}}: Hello!" class="w-full bg-surface-850 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-100 font-mono focus:outline-none focus:border-accent-500"></textarea>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-                        <button onclick="saveCharacterForm()" class="px-4 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-750 border border-slate-700 font-medium text-white">Save Character</button>
-                        <button id="startCharChatBtn" onclick="startChatWithSelectedChar()" class="px-4 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 font-medium text-white flex items-center gap-1.5">
-                            <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i> Start Chat
-                        </button>
+                    <textarea id="newCharDesc" rows="2" placeholder="Description / Persona..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    <textarea id="newCharSystem" rows="2" placeholder="System Prompt override..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    <textarea id="newCharFirstMes" rows="2" placeholder="First greeting message (optional)..." class="w-full bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="document.getElementById('charEditorPanel').classList.add('hidden')" class="px-3 py-1 rounded-lg text-xs text-slate-400 hover:bg-surface-800">Cancel</button>
+                        <button onclick="saveNewCharacter()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Save</button>
                     </div>
                 </div>
+
+                <div id="charactersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
         </div>
     </div>
 
-    <!-- CONFIRM / TOAST UI -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
-
-    <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-surface-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-            <h3 id="confirmTitle" class="text-sm font-semibold text-white">Confirm Action</h3>
-            <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed"></p>
-            <div class="flex justify-end gap-2">
-                <button onclick="resolveConfirm(false)" class="px-3.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-750 text-xs text-slate-200">Cancel</button>
-                <button id="confirmOkBtn" onclick="resolveConfirm(true)" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white">Confirm</button>
-            </div>
-        </div>
-    </div>
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
         /* =========================================================
-           1. CONFIGURATION, DEFAULTS & STATE
+           1. STATE & CONSTANTS
         ========================================================= */
         const STORAGE_KEYS = {
-            SETTINGS: 'unsloth_studio_settings_v1',
-            CHATS: 'unsloth_studio_chats_v1',
-            CHARACTERS: 'unsloth_studio_characters_v1',
-            TOOLS: 'unsloth_studio_tools_v1',
-            NOTES: 'unsloth_studio_notes_v1',
-            ACTIVE_CHAT: 'unsloth_studio_active_chat_v1'
+            SETTINGS: 'unsloth_studio_settings_v2',
+            CHATS: 'unsloth_studio_chats_v2',
+            TOOLS: 'unsloth_studio_tools_v2',
+            CHARS: 'unsloth_studio_chars_v2',
+            NOTES: 'unsloth_studio_notes_v2'
         };
 
         const DEFAULT_SETTINGS = {
@@ -545,10 +439,37 @@
             max_tokens: 2048,
             systemPrompt: 'You are a helpful, accurate, and concise AI assistant.',
             stream: true,
-            toolsEnabled: true
+            toolsEnabled: true,
+            webSearchEnabled: true,
+            searchMode: 'auto',
+            searchEndpointPath: '/search',
+            searchMaxResults: 5,
+            autoSearch: false,
+            fallbackSearchUrl: '',
+            fallbackSearchKey: ''
         };
 
         const BUILTIN_TOOLS = [
+            {
+                id: 'unsloth_web_search',
+                builtin: true,
+                enabled: true,
+                definition: {
+                    type: 'function',
+                    function: {
+                        name: 'unsloth_web_search',
+                        description: 'Primary web search tool. Searches the live web via Unsloth built-in search endpoint with automatic DuckDuckGo/Wikipedia/custom fallback. Always use for recent facts, news, or verification.',
+                        parameters: {
+                            type: 'object',
+                            properties: {
+                                query: { type: 'string', description: 'Search query string' },
+                                max_results: { type: 'integer', description: 'Maximum results to return', default: 5 }
+                            },
+                            required: ['query']
+                        }
+                    }
+                }
+            },
             {
                 id: 'calculator',
                 builtin: true,
@@ -557,11 +478,11 @@
                     type: 'function',
                     function: {
                         name: 'calculator',
-                        description: 'Safely evaluate mathematical expressions (supports +, -, *, /, ^, parentheses, sqrt, sin, cos, log, etc.).',
+                        description: 'Safely evaluate mathematical expressions.',
                         parameters: {
                             type: 'object',
                             properties: {
-                                expression: { type: 'string', description: 'Math expression to evaluate, e.g. "(12 * 8) + sqrt(144)"' }
+                                expression: { type: 'string', description: 'Math expression e.g. (12 * 4) + sqrt(16)' }
                             },
                             required: ['expression']
                         }
@@ -576,25 +497,23 @@
                     type: 'function',
                     function: {
                         name: 'get_current_time',
-                        description: 'Returns the current local date, time, UTC timestamp, and browser timezone.',
+                        description: 'Returns the current date, time, and timezone.',
                         parameters: { type: 'object', properties: {} }
                     }
                 }
             },
             {
-                id: 'web_search',
+                id: 'wikipedia_search',
                 builtin: true,
                 enabled: true,
                 definition: {
                     type: 'function',
                     function: {
-                        name: 'web_search',
-                        description: 'Searches Wikipedia REST API for factual summaries and definitions client-side without extra API keys.',
+                        name: 'wikipedia_search',
+                        description: 'Search Wikipedia articles for encyclopedic facts.',
                         parameters: {
                             type: 'object',
-                            properties: {
-                                query: { type: 'string', description: 'Topic or search term to look up on Wikipedia' }
-                            },
+                            properties: { query: { type: 'string', description: 'Search topic' } },
                             required: ['query']
                         }
                     }
@@ -608,31 +527,25 @@
                     type: 'function',
                     function: {
                         name: 'generate_uuid',
-                        description: 'Generates one or more RFC4122 v4 UUIDs.',
-                        parameters: {
-                            type: 'object',
-                            properties: {
-                                count: { type: 'integer', description: 'Number of UUIDs to generate (1-10)', default: 1 }
-                            }
-                        }
+                        description: 'Generate a random UUID v4 identifier.',
+                        parameters: { type: 'object', properties: {} }
                     }
                 }
             },
             {
-                id: 'note_scratchpad',
+                id: 'notes',
                 builtin: true,
                 enabled: true,
                 definition: {
                     type: 'function',
                     function: {
-                        name: 'note_scratchpad',
-                        description: 'Save, read, or list quick notes stored persistently in localStorage.',
+                        name: 'notes',
+                        description: 'Save, list, or clear quick persistent user notes.',
                         parameters: {
                             type: 'object',
                             properties: {
-                                action: { type: 'string', enum: ['save', 'read', 'list', 'delete'] },
-                                key: { type: 'string', description: 'Note identifier' },
-                                content: { type: 'string', description: 'Note content (for save action)' }
+                                action: { type: 'string', enum: ['save', 'list', 'clear'] },
+                                text: { type: 'string', description: 'Note text when saving' }
                             },
                             required: ['action']
                         }
@@ -643,404 +556,454 @@
 
         const DEFAULT_CHARACTERS = [
             {
-                id: 'char_assistant',
-                name: 'Unsloth Assistant',
-                avatar: '',
-                description: 'A sleek, high-precision AI assistant tuned for coding, reasoning, and fast tool use.',
-                personality: 'Clear, thorough, pragmatic, friendly.',
-                scenario: 'You are collaborating with the user inside Unsloth Studio.',
-                system_prompt: 'You are Unsloth Assistant, a helpful, concise, and technically sharp AI. Use markdown and code blocks clearly. Use available tools when accurate calculation, time, or lookups help.',
-                first_mes: 'Hello! I am connected to your Unsloth endpoint. How can I help you today?',
-                mes_example: ''
-            },
-            {
-                id: 'char_architect',
-                name: 'Senior Code Architect',
-                avatar: '',
-                description: 'Expert software engineer focused on clean architecture, debugging, and performance.',
-                personality: 'Direct, analytical, detail-oriented.',
-                scenario: 'Code review and system design session.',
-                system_prompt: 'You are a Senior Code Architect. Provide production-ready code, identify edge cases, explain trade-offs concisely, and prioritize security and maintainability.',
-                first_mes: 'Ready to review, architect, or debug. Paste your code or describe what we are building.',
-                mes_example: ''
+                id: 'default_assistant',
+                name: 'Default Assistant',
+                avatar: 'https://placehold.co/80x80/1e2230/818cf8?text=AI',
+                description: 'Helpful, accurate, and concise AI assistant powered by Unsloth.',
+                personality: 'Clear, helpful, analytical',
+                system_prompt: '',
+                first_mes: 'Hello! I am connected to your Unsloth endpoint with Web Search and tools ready. How can I help you today?'
             }
         ];
 
         let state = {
             settings: { ...DEFAULT_SETTINGS },
+            models: [],
             chats: [],
-            characters: [],
-            tools: [],
             activeChatId: null,
-            availableModels: [],
-            isGenerating: false,
+            tools: [],
+            characters: [],
+            activeCharacterId: 'default_assistant',
             abortController: null,
-            confirmResolver: null
+            isGenerating: false
         };
 
         /* =========================================================
-           2. INITIALIZATION & STORAGE
+           2. UTILITIES & STORAGE
         ========================================================= */
-        function loadState() {
-            try {
-                const s = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-                state.settings = s ? { ...DEFAULT_SETTINGS, ...JSON.parse(s) } : { ...DEFAULT_SETTINGS };
-
-                const c = localStorage.getItem(STORAGE_KEYS.CHATS);
-                state.chats = c ? JSON.parse(c) : [];
-
-                const ch = localStorage.getItem(STORAGE_KEYS.CHARACTERS);
-                state.characters = ch ? JSON.parse(ch) : [...DEFAULT_CHARACTERS];
-
-                const t = localStorage.getItem(STORAGE_KEYS.TOOLS);
-                if (t) {
-                    const savedTools = JSON.parse(t);
-                    // Merge built-ins so updates remain intact
-                    const savedIds = new Set(savedTools.map(x => x.id));
-                    state.tools = [...savedTools, ...BUILTIN_TOOLS.filter(b => !savedIds.has(b.id))];
-                } else {
-                    state.tools = JSON.parse(JSON.stringify(BUILTIN_TOOLS));
-                }
-
-                const activeId = localStorage.getItem(STORAGE_KEYS.ACTIVE_CHAT);
-                if (activeId && state.chats.some(x => x.id === activeId)) {
-                    state.activeChatId = activeId;
-                } else if (state.chats.length > 0) {
-                    state.activeChatId = state.chats[0].id;
-                }
-            } catch (e) {
-                console.error('Failed to load state:', e);
-                showToast('Recovered from corrupted local storage', 'error');
-            }
-        }
-
-        function saveChats() { localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats)); }
-        function saveCharacters() { localStorage.setItem(STORAGE_KEYS.CHARACTERS, JSON.stringify(state.characters)); }
-        function saveTools() { localStorage.setItem(STORAGE_KEYS.TOOLS, JSON.stringify(state.tools)); }
-        function saveSettingsStorage() { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings)); }
-        function saveActiveChatId() { localStorage.setItem(STORAGE_KEYS.ACTIVE_CHAT, state.activeChatId || ''); }
-
-        /* =========================================================
-           3. MARKDOWN & CODE HIGHLIGHTING SETUP
-        ========================================================= */
-        const renderer = new marked.Renderer();
-        renderer.code = function (codeObj, langArg) {
-            const codeText = typeof codeObj === 'object' ? (codeObj.text || '') : String(codeObj);
-            const rawLang = typeof codeObj === 'object' ? (codeObj.lang || '') : (langArg || '');
-            const language = rawLang && hljs.getLanguage(rawLang) ? rawLang : 'plaintext';
-            let highlighted = escapeHtml(codeText);
-            try {
-                highlighted = rawLang && hljs.getLanguage(rawLang)
-                    ? hljs.highlight(codeText, { language: rawLang }).value
-                    : hljs.highlightAuto(codeText).value;
-            } catch (_) {}
-            const safeEncoded = encodeURIComponent(codeText);
-            return `
-                <div class="code-block-wrapper">
-                    <div class="code-block-header">
-                        <span>${escapeHtml(rawLang || language)}</span>
-                        <button onclick="copyCodeBlock(this, '${safeEncoded}')" class="flex items-center gap-1 text-slate-400 hover:text-white transition">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                            Copy
-                        </button>
-                    </div>
-                    <pre><code class="hljs language-${language}">${highlighted}</code></pre>
-                </div>`;
-        };
-        marked.setOptions({ renderer, breaks: true, gfm: true });
-
-        function renderMarkdown(text) {
-            if (!text) return '';
-            const rawHtml = marked.parse(text);
-            return DOMPurify.sanitize(rawHtml, {
-                ADD_ATTR: ['onclick', 'target'],
-                ADD_TAGS: ['svg', 'path', 'rect']
-            });
-        }
-
         function escapeHtml(str) {
             return String(str ?? '')
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        function copyText(text, label = 'Copied to clipboard') {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast(label, 'success');
-            } catch (_) {
-                showToast('Copy failed', 'error');
-            }
-            document.body.removeChild(ta);
+        function normalizeBaseUrl(url) {
+            return (url || DEFAULT_SETTINGS.baseUrl).trim().replace(/\/+$/, '');
         }
 
-        window.copyCodeBlock = function (btn, encodedCode) {
-            copyText(decodeURIComponent(encodedCode), 'Code copied');
-            const orig = btn.innerHTML;
-            btn.innerHTML = 'Copied!';
-            setTimeout(() => { btn.innerHTML = orig; }, 1400);
-        };
-
-        /* =========================================================
-           4. API HELPERS (UNSLOTH / NGROK)
-        ========================================================= */
         function getHeaders() {
-            const h = {
+            const headers = {
                 'Content-Type': 'application/json',
                 'ngrok-skip-browser-warning': 'true'
             };
             if (state.settings.apiKey && state.settings.apiKey.trim()) {
-                h['Authorization'] = `Bearer ${state.settings.apiKey.trim()}`;
+                headers['Authorization'] = `Bearer ${state.settings.apiKey.trim()}`;
             }
-            return h;
+            return headers;
         }
 
-        function normalizeBaseUrl(url) {
-            return (url || '').trim().replace(/\/+$/, '');
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                info: 'bg-surface-850 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs shadow-xl fade-in ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3500);
         }
 
-        function setConnectionStatus(status, text) {
-            const dot = document.getElementById('statusDot');
-            const label = document.getElementById('statusText');
-            dot.className = 'w-2 h-2 rounded-full inline-block ' + (
-                status === 'ok' ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]' :
-                status === 'error' ? 'bg-rose-400' : 'bg-amber-400 animate-pulse'
-            );
-            label.textContent = text;
-        }
-
-        async function fetchModels(showNotification = false) {
-            const baseUrl = normalizeBaseUrl(document.getElementById('settingBaseUrl')?.value || state.settings.baseUrl);
-            if (!baseUrl) return [];
-            const icon = document.getElementById('refreshConnIcon');
-            if (icon) icon.classList.add('animate-spin');
-            setConnectionStatus('pending', 'Connecting...');
+        function loadStorage() {
             try {
-                const res = await fetch(`${baseUrl}/models`, {
-                    method: 'GET',
-                    headers: getHeaders()
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-                const data = await res.json();
-                const models = (data.data || data.models || []).map(m => typeof m === 'string' ? m : m.id).filter(Boolean);
-                state.availableModels = models;
+                const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+                state.settings = { ...DEFAULT_SETTINGS, ...s };
+            } catch (_) { state.settings = { ...DEFAULT_SETTINGS }; }
 
-                const sel = document.getElementById('settingModelSelect');
-                if (sel) {
-                    sel.innerHTML = models.length
-                        ? models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')
-                        : '<option value="">No models returned by endpoint</option>';
-                    if (state.settings.model && models.includes(state.settings.model)) {
-                        sel.value = state.settings.model;
-                    } else if (models.length > 0 && !state.settings.model) {
-                        state.settings.model = models[0];
-                        sel.value = models[0];
-                        const manual = document.getElementById('settingModelManual');
-                        if (manual) manual.value = models[0];
-                        saveSettingsStorage();
-                    }
+            try {
+                state.chats = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHATS) || '[]');
+            } catch (_) { state.chats = []; }
+
+            try {
+                const savedTools = JSON.parse(localStorage.getItem(STORAGE_KEYS.TOOLS) || 'null');
+                if (Array.isArray(savedTools) && savedTools.length > 0) {
+                    const builtinIds = new Set(BUILTIN_TOOLS.map(t => t.id));
+                    const merged = BUILTIN_TOOLS.map(bt => {
+                        const existing = savedTools.find(st => st.id === bt.id);
+                        return existing ? { ...bt, enabled: existing.enabled } : bt;
+                    });
+                    const custom = savedTools.filter(st => !builtinIds.has(st.id));
+                    state.tools = [...merged, ...custom];
+                } else {
+                    state.tools = JSON.parse(JSON.stringify(BUILTIN_TOOLS));
                 }
-                hideError();
-                setConnectionStatus('ok', models.length ? `${models.length} model(s) ready` : 'Connected');
-                updateHeaderUI();
-                if (showNotification) showToast(`Fetched ${models.length} model(s)`, 'success');
-                return models;
-            } catch (err) {
-                console.error('Model fetch error:', err);
-                setConnectionStatus('error', 'Offline / Error');
-                if (showNotification) {
-                    showError(`Could not reach <code>${escapeHtml(baseUrl)}/models</code> (${escapeHtml(err.message)}). Check that the ngrok tunnel is running, CORS allows browser requests, and your API key is valid.`);
-                }
-                return [];
-            } finally {
-                if (icon) icon.classList.remove('animate-spin');
+            } catch (_) { state.tools = JSON.parse(JSON.stringify(BUILTIN_TOOLS)); }
+
+            try {
+                const savedChars = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHARS) || 'null');
+                state.characters = (Array.isArray(savedChars) && savedChars.length > 0) ? savedChars : [...DEFAULT_CHARACTERS];
+            } catch (_) { state.characters = [...DEFAULT_CHARACTERS]; }
+
+            if (state.chats.length === 0) {
+                createNewChat(false);
+            } else {
+                state.activeChatId = state.chats[0].id;
+                state.activeCharacterId = state.chats[0].characterId || state.characters[0].id;
             }
         }
 
-        function testConnection(showToastMsg = false) {
-            fetchModels(showToastMsg);
+        function saveSettingsStorage() { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings)); }
+        function saveChats() { localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats)); }
+        function saveTools() { localStorage.setItem(STORAGE_KEYS.TOOLS, JSON.stringify(state.tools)); }
+        function saveCharacters() { localStorage.setItem(STORAGE_KEYS.CHARS, JSON.stringify(state.characters)); }
+
+        /* =========================================================
+           3. MARKDOWN RENDERING WITH COPY BUTTON
+        ========================================================= */
+        marked.setOptions({ breaks: true, gfm: true });
+        function renderMarkdown(text) {
+            try {
+                const html = marked.parse(text || '');
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = html;
+                wrapper.querySelectorAll('pre').forEach(pre => {
+                    const code = pre.querySelector('code');
+                    const lang = code?.className?.match(/language-(\w+)/)?.[1] || 'code';
+                    const bar = document.createElement('div');
+                    bar.className = 'flex items-center justify-between px-3 py-1.5 bg-surface-900 border-b border-slate-800 text-[10px] text-slate-400';
+                    bar.innerHTML = `<span class="font-mono uppercase">${escapeHtml(lang)}</span>
+                        <button type="button" onclick="copyCodeBlock(this)" class="hover:text-white flex items-center gap-1 transition">
+                            Copy
+                        </button>`;
+                    pre.insertBefore(bar, pre.firstChild);
+                });
+                return wrapper.innerHTML;
+            } catch (_) {
+                return escapeHtml(text || '').replace(/\n/g, '<br>');
+            }
+        }
+
+        function copyCodeBlock(btn) {
+            const pre = btn.closest('pre');
+            const code = pre?.querySelector('code')?.textContent || '';
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+            } catch (_) { showToast('Copy failed', 'error'); }
+            document.body.removeChild(ta);
         }
 
         /* =========================================================
-           5. TOOLS & CLIENT-SIDE EXECUTION LOOP
+           4. API & MODEL FETCHING
         ========================================================= */
+        function setConnectionStatus(status, text) {
+            const dot = document.getElementById('connectionDot');
+            const label = document.getElementById('connectionLabel');
+            if (status === 'online') dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400';
+            else if (status === 'error') dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+            else dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+            label.textContent = text;
+        }
+
+        async function fetchModels(notify = false) {
+            setConnectionStatus('loading', 'Fetching models...');
+            const url = `${normalizeBaseUrl(state.settings.baseUrl)}/models`;
+            try {
+                const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const list = (data.data || data.models || []).map(m => m.id || m.name).filter(Boolean);
+                state.models = list;
+                if (!state.settings.model && list.length > 0) {
+                    state.settings.model = list[0];
+                    saveSettingsStorage();
+                }
+                populateModelSelects();
+                setConnectionStatus('online', state.settings.model || `${list.length} models ready`);
+                if (notify) showToast(`Fetched ${list.length} model(s) from Unsloth`, 'success');
+            } catch (err) {
+                setConnectionStatus('error', 'Offline / CORS / ngrok unreachable');
+                populateModelSelects();
+                if (notify) showToast(`Could not fetch models: ${err.message}`, 'error');
+            }
+        }
+
+        function populateModelSelects() {
+            const optionsHtml = state.models.length > 0
+                ? state.models.map(m => `<option value="${escapeHtml(m)}" ${m === state.settings.model ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')
+                : `<option value="${escapeHtml(state.settings.model)}">${escapeHtml(state.settings.model || 'No models found')}</option>`;
+            const headerSel = document.getElementById('headerModelSelect');
+            const modalSel = document.getElementById('settingModelSelect');
+            if (headerSel) headerSel.innerHTML = optionsHtml;
+            if (modalSel) modalSel.innerHTML = optionsHtml;
+        }
+
+        function changeModel(modelId) {
+            state.settings.model = modelId;
+            saveSettingsStorage();
+            setConnectionStatus('online', modelId || 'Model selected');
+            populateModelSelects();
+        }
+
+        /* =========================================================
+           5. TOOLS & UNSLOTH BUILT-IN SEARCH
+        ========================================================= */
+        function resolveSearchUrl() {
+            const path = (state.settings.searchEndpointPath || '/search').trim();
+            if (/^https?:\/\//i.test(path)) return path;
+            const base = normalizeBaseUrl(state.settings.baseUrl);
+            return base + (path.startsWith('/') ? path : '/' + path);
+        }
+
+        function normalizeSearchResults(data, sourceLabel = 'Unsloth Search') {
+            const raw = data?.results || data?.data || data?.organic || data?.items || [];
+            if (!Array.isArray(raw)) return [];
+            return raw.map(item => ({
+                title: item.title || item.name || item.url || 'Untitled Result',
+                url: item.url || item.link || item.href || '',
+                snippet: item.snippet || item.content || item.description || item.summary || '',
+                source: item.source || sourceLabel
+            })).filter(r => r.title || r.snippet);
+        }
+
+        async function runUnslothNativeSearch(query, maxResults) {
+            const url = resolveSearchUrl();
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ query, max_results: maxResults, top_k: maxResults })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            const data = await res.json();
+            return { provider: 'Unsloth Built-in', results: normalizeSearchResults(data, 'Unsloth').slice(0, maxResults) };
+        }
+
+        async function runFallbackMultiSearch(query, maxResults) {
+            if (state.settings.fallbackSearchUrl && state.settings.fallbackSearchUrl.trim()) {
+                try {
+                    const customUrl = state.settings.fallbackSearchUrl.trim();
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (state.settings.fallbackSearchKey) {
+                        headers['Authorization'] = `Bearer ${state.settings.fallbackSearchKey.trim()}`;
+                        headers['X-Subscription-Token'] = state.settings.fallbackSearchKey.trim();
+                    }
+                    const res = await fetch(customUrl, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({ query, max_results: maxResults, api_key: state.settings.fallbackSearchKey || undefined })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const results = normalizeSearchResults(data, 'Custom Search').slice(0, maxResults);
+                        if (results.length > 0) return { provider: 'Custom Search', results };
+                    }
+                } catch (_) {}
+            }
+
+            const combined = [];
+            try {
+                const ddgRes = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`);
+                if (ddgRes.ok) {
+                    const ddg = await ddgRes.json();
+                    if (ddg.AbstractText) {
+                        combined.push({ title: ddg.Heading || query, url: ddg.AbstractURL || `https://duckduckgo.com/?q=${encodeURIComponent(query)}`, snippet: ddg.AbstractText, source: 'DuckDuckGo' });
+                    }
+                    for (const t of (ddg.RelatedTopics || []).slice(0, 3)) {
+                        if (t.Text && t.FirstURL) combined.push({ title: t.Text.split(' - ')[0].slice(0, 80), url: t.FirstURL, snippet: t.Text, source: 'DuckDuckGo' });
+                    }
+                }
+            } catch (_) {}
+
+            try {
+                const wRes = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=${maxResults}&format=json&origin=*`);
+                if (wRes.ok) {
+                    const wData = await wRes.json();
+                    (wData[1] || []).forEach((title, i) => {
+                        combined.push({ title, url: wData[3]?.[i] || '', snippet: wData[2]?.[i] || '', source: 'Wikipedia' });
+                    });
+                }
+            } catch (_) {}
+
+            return { provider: 'Client-Side Multi-Search', results: combined.slice(0, maxResults) };
+        }
+
+        async function executeWebSearch(query, maxResultsArg) {
+            const maxResults = Math.min(15, Math.max(1, parseInt(maxResultsArg || state.settings.searchMaxResults || 5, 10)));
+            const mode = state.settings.searchMode || 'auto';
+            if (mode === 'native') return await runUnslothNativeSearch(query, maxResults);
+            if (mode === 'fallback') return await runFallbackMultiSearch(query, maxResults);
+            try {
+                const native = await runUnslothNativeSearch(query, maxResults);
+                if (native.results && native.results.length > 0) return native;
+                throw new Error('Empty results from native search');
+            } catch (err) {
+                const fb = await runFallbackMultiSearch(query, maxResults);
+                fb.fallbackReason = err.message;
+                return fb;
+            }
+        }
+
+        async function testSearchEndpoint() {
+            const badge = document.getElementById('searchStatusBadge');
+            if (badge) {
+                badge.textContent = 'Testing...';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            }
+            const origPath = state.settings.searchEndpointPath;
+            state.settings.searchEndpointPath = document.getElementById('settingSearchPath')?.value || origPath;
+            try {
+                const res = await runUnslothNativeSearch('Unsloth AI', 2);
+                if (badge) {
+                    badge.textContent = `Ready (${res.results.length} hits)`;
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                }
+                showToast('Unsloth built-in search endpoint is ready!', 'success');
+            } catch (err) {
+                if (badge) {
+                    badge.textContent = 'Fallback Only';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                }
+                showToast(`Native search unreachable (${err.message}). Auto mode will use fallback.`, 'error');
+            }
+        }
+
+        function toggleQuickWebSearch() {
+            state.settings.webSearchEnabled = !state.settings.webSearchEnabled;
+            saveSettingsStorage();
+            updateHeaderUI();
+            showToast(`Web Search ${state.settings.webSearchEnabled ? 'enabled' : 'disabled'}`, 'info');
+        }
+
         function getEnabledToolsForChat(chat) {
             if (!state.settings.toolsEnabled) return [];
             if (chat && chat.toolsEnabled === false) return [];
-            return state.tools.filter(t => t.enabled);
+            return state.tools.filter(t => {
+                if (!t.enabled) return false;
+                if (t.id === 'unsloth_web_search' && !state.settings.webSearchEnabled) return false;
+                return true;
+            });
         }
 
         async function executeToolCall(name, argsObj) {
             try {
-                if (name === 'calculator') {
-                    const expr = String(argsObj?.expression || '').trim();
-                    if (!expr) return { error: 'Empty expression' };
-                    // Safe math sanitization
-                    const allowed = expr
-                        .replace(/\^/g, '**')
-                        .replace(/\bsqrt\b/gi, 'Math.sqrt')
-                        .replace(/\bsin\b/gi, 'Math.sin')
-                        .replace(/\bcos\b/gi, 'Math.cos')
-                        .replace(/\btan\b/gi, 'Math.tan')
-                        .replace(/\blog\b/gi, 'Math.log')
-                        .replace(/\babs\b/gi, 'Math.abs')
-                        .replace(/\bround\b/gi, 'Math.round')
-                        .replace(/\bpi\b/gi, 'Math.PI');
-                    if (!/^[0-9+\-*/().,\sMathsqrtincoabglrdPI*]+$/.test(allowed)) {
-                        return { error: 'Expression contains unsupported characters.' };
-                    }
-                    const result = Function(`"use strict"; return (${allowed});`)();
-                    return { expression: expr, result: Number.isFinite(result) ? result : String(result) };
+                if (name === 'unsloth_web_search') {
+                    const query = String(argsObj?.query || '').trim();
+                    if (!query) return { error: 'Empty search query' };
+                    return await executeWebSearch(query, argsObj?.max_results);
                 }
-
+                if (name === 'calculator') {
+                    const expr = String(argsObj?.expression || '').replace(/[^0-9+\-*/().,% \w]/g, '');
+                    const mathScope = { sqrt: Math.sqrt, pow: Math.pow, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, round: Math.round, floor: Math.floor, ceil: Math.ceil, PI: Math.PI, E: Math.E };
+                    const fn = new Function(...Object.keys(mathScope), `return (${expr});`);
+                    const val = fn(...Object.values(mathScope));
+                    return { expression: argsObj.expression, result: val };
+                }
                 if (name === 'get_current_time') {
                     const now = new Date();
-                    return {
-                        iso: now.toISOString(),
-                        local: now.toLocaleString(),
-                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-                    };
+                    return { iso: now.toISOString(), local: now.toLocaleString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
                 }
-
-                if (name === 'web_search') {
-                    const query = String(argsObj?.query || '').trim();
-                    if (!query) return { error: 'Empty query' };
-                    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query.replace(/\s+/g, '_'))}`;
-                    const res = await fetch(url);
-                    if (res.ok) {
-                        const data = await res.json();
-                        return {
-                            title: data.title,
-                            summary: data.extract,
-                            url: data.content_urls?.desktop?.page || url
-                        };
-                    }
-                    // Fallback Wikipedia search API
-                    const sRes = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=3&format=json&origin=*`);
-                    const sData = await sRes.json();
-                    return { query, results: (sData[1] || []).map((t, i) => ({ title: t, description: sData[2]?.[i], url: sData[3]?.[i] })) };
+                if (name === 'wikipedia_search') {
+                    const q = String(argsObj?.query || '');
+                    const res = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=5&format=json&origin=*`);
+                    const data = await res.json();
+                    const hits = (data[1] || []).map((t, i) => ({ title: t, snippet: data[2]?.[i] || '', url: data[3]?.[i] || '' }));
+                    return { query: q, results: hits };
                 }
-
                 if (name === 'generate_uuid') {
-                    const count = Math.min(10, Math.max(1, parseInt(argsObj?.count || 1, 10)));
-                    const uuids = Array.from({ length: count }, () =>
-                        crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-                            const r = Math.random() * 16 | 0;
-                            return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-                        })
-                    );
-                    return { uuids };
+                    return { uuid: (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); })) };
                 }
-
-                if (name === 'note_scratchpad') {
-                    const notes = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTES) || '{}');
-                    const action = argsObj?.action;
-                    const key = argsObj?.key || 'default';
-                    if (action === 'save') {
-                        notes[key] = argsObj?.content || '';
+                if (name === 'notes') {
+                    let notes = [];
+                    try { notes = JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTES) || '[]'); } catch (_) {}
+                    if (argsObj.action === 'save' && argsObj.text) {
+                        notes.push({ text: argsObj.text, time: new Date().toISOString() });
                         localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
-                        return { status: 'saved', key, content: notes[key] };
+                        return { status: 'saved', total: notes.length };
                     }
-                    if (action === 'read') return { key, content: notes[key] ?? null };
-                    if (action === 'list') return { keys: Object.keys(notes), notes };
-                    if (action === 'delete') {
-                        delete notes[key];
-                        localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
-                        return { status: 'deleted', key };
+                    if (argsObj.action === 'clear') {
+                        localStorage.removeItem(STORAGE_KEYS.NOTES);
+                        return { status: 'cleared' };
                     }
-                    return { error: 'Unknown action' };
+                    return { notes };
                 }
-
-                return { note: `Custom tool "${name}" invoked with args. No client-side handler defined.`, args: argsObj };
+                return { info: `Custom tool "${name}" invoked with args`, args: argsObj };
             } catch (err) {
                 return { error: err.message };
             }
         }
 
         /* =========================================================
-           6. CONVERSATION & MESSAGE LOGIC
+           6. CONVERSATION & MESSAGING
         ========================================================= */
         function getActiveChat() {
-            return state.chats.find(c => c.id === state.activeChatId) || null;
+            return state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
         }
 
-        function createNewChat(characterId = null) {
-            const char = characterId ? state.characters.find(c => c.id === characterId) : null;
-            const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-            const messages = [];
-            if (char && char.first_mes && char.first_mes.trim()) {
-                messages.push({
+        function getActiveCharacter() {
+            return state.characters.find(c => c.id === state.activeCharacterId) || state.characters[0];
+        }
+
+        function createNewChat(render = true) {
+            const char = getActiveCharacter();
+            const chat = {
+                id: 'chat_' + Date.now(),
+                title: 'New Conversation',
+                characterId: char ? char.id : 'default_assistant',
+                toolsEnabled: true,
+                messages: [],
+                updatedAt: Date.now()
+            };
+            if (char && char.first_mes) {
+                chat.messages.push({
                     id: 'msg_' + Date.now(),
                     role: 'assistant',
-                    content: char.first_mes.replace(/\{\{char\}\}/g, char.name).replace(/\{\{user\}\}/g, 'User'),
+                    content: char.first_mes,
                     timestamp: Date.now()
                 });
             }
-            const chat = {
-                id,
-                title: char ? `Chat with ${char.name}` : 'New Conversation',
-                characterId: char ? char.id : null,
-                toolsEnabled: true,
-                messages,
-                createdAt: Date.now(),
-                updatedAt: Date.now()
-            };
             state.chats.unshift(chat);
-            state.activeChatId = id;
+            state.activeChatId = chat.id;
             saveChats();
-            saveActiveChatId();
-            renderConversationList();
-            renderMessages();
-            updateHeaderUI();
-            toggleSidebar(false);
-            document.getElementById('messageInput').focus();
+            if (render) {
+                renderSidebar();
+                renderMessages();
+                updateHeaderUI();
+                toggleSidebar(false);
+            }
         }
 
         function selectChat(id) {
             state.activeChatId = id;
-            saveActiveChatId();
-            renderConversationList();
+            const chat = getActiveChat();
+            if (chat?.characterId) state.activeCharacterId = chat.characterId;
+            renderSidebar();
             renderMessages();
             updateHeaderUI();
             toggleSidebar(false);
         }
 
-        function renameChat(id, e) {
+        function deleteChat(e, id) {
             e.stopPropagation();
-            const chat = state.chats.find(c => c.id === id);
-            if (!chat) return;
-            const newTitle = prompt('Rename conversation:', chat.title);
-            if (newTitle !== null && newTitle.trim()) {
-                chat.title = newTitle.trim();
-                chat.updatedAt = Date.now();
-                saveChats();
-                renderConversationList();
-                updateHeaderUI();
-            }
+            state.chats = state.chats.filter(c => c.id !== id);
+            if (state.chats.length === 0) createNewChat(false);
+            if (state.activeChatId === id) state.activeChatId = state.chats[0].id;
+            saveChats();
+            renderSidebar();
+            renderMessages();
+            updateHeaderUI();
         }
 
-        function deleteChat(id, e) {
-            e.stopPropagation();
-            showConfirm('Delete Conversation', 'Permanently delete this conversation?', () => {
-                state.chats = state.chats.filter(c => c.id !== id);
-                if (state.activeChatId === id) {
-                    state.activeChatId = state.chats[0]?.id || null;
-                    saveActiveChatId();
-                }
-                saveChats();
-                renderConversationList();
-                renderMessages();
-                updateHeaderUI();
-            });
-        }
-
-        function toggleToolsForChat() {
+        function toggleChatTools() {
             const chat = getActiveChat();
             if (!chat) return;
             chat.toolsEnabled = chat.toolsEnabled === false ? true : false;
@@ -1049,114 +1012,86 @@
             showToast(`Tools ${chat.toolsEnabled ? 'enabled' : 'disabled'} for this chat`, 'info');
         }
 
-        function buildSystemPrompt(chat) {
-            if (!chat || !chat.characterId) return state.settings.systemPrompt || '';
-            const char = state.characters.find(c => c.id === chat.characterId);
-            if (!char) return state.settings.systemPrompt || '';
-            const parts = [];
-            if (char.system_prompt) parts.push(char.system_prompt);
-            else parts.push(`You are ${char.name}.`);
-            if (char.description) parts.push(`Description: ${char.description}`);
-            if (char.personality) parts.push(`Personality: ${char.personality}`);
-            if (char.scenario) parts.push(`Scenario: ${char.scenario}`);
-            if (char.mes_example) parts.push(`Example Dialogue:\n${char.mes_example}`);
-            return parts.join('\n\n').replace(/\{\{char\}\}/g, char.name).replace(/\{\{user\}\}/g, 'User');
-        }
-
         function buildApiMessages(chat) {
-            const sys = buildSystemPrompt(chat);
-            const apiMsgs = [];
-            if (sys.trim()) apiMsgs.push({ role: 'system', content: sys.trim() });
-
+            const char = getActiveCharacter();
+            let sysPrompt = (char?.system_prompt && char.system_prompt.trim())
+                ? char.system_prompt.trim()
+                : (state.settings.systemPrompt || DEFAULT_SETTINGS.systemPrompt);
+            if (char && char.description && char.id !== 'default_assistant') {
+                sysPrompt += `\n\nCharacter: ${char.name}\nDescription: ${char.description}`;
+            }
+            const msgs = [{ role: 'system', content: sysPrompt }];
             for (const m of chat.messages) {
-                if (m.role === 'user') {
-                    apiMsgs.push({ role: 'user', content: m.content });
-                } else if (m.role === 'assistant') {
-                    const entry = { role: 'assistant', content: m.content || '' };
-                    if (m.tool_calls && m.tool_calls.length > 0) {
-                        entry.tool_calls = m.tool_calls;
-                    }
-                    apiMsgs.push(entry);
+                if (m.role === 'user' || m.role === 'assistant') {
+                    const obj = { role: m.role, content: m.content || '' };
+                    if (m.tool_calls && m.tool_calls.length > 0) obj.tool_calls = m.tool_calls;
+                    msgs.push(obj);
                 } else if (m.role === 'tool') {
-                    apiMsgs.push({
-                        role: 'tool',
-                        tool_call_id: m.tool_call_id,
-                        name: m.name,
-                        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content)
-                    });
+                    msgs.push({ role: 'tool', tool_call_id: m.tool_call_id || 'tool_call', name: m.name, content: m.content });
                 }
             }
-            return apiMsgs;
+            return msgs;
         }
 
-        /* =========================================================
-           7. SENDING & STREAMING (WITH TOOL LOOP)
-        ========================================================= */
         async function sendMessage() {
-            if (state.isGenerating) return;
             const input = document.getElementById('messageInput');
             const text = input.value.trim();
-            if (!text) return;
-
-            if (!getActiveChat()) createNewChat();
+            if (!text || state.isGenerating) return;
             const chat = getActiveChat();
+            if (!chat) return;
 
-            chat.messages.push({
-                id: 'msg_' + Date.now(),
-                role: 'user',
-                content: text,
-                timestamp: Date.now()
-            });
-
-            if (chat.messages.filter(m => m.role === 'user').length === 1 && chat.title === 'New Conversation') {
-                chat.title = text.slice(0, 42) + (text.length > 42 ? '…' : '');
-            }
-            chat.updatedAt = Date.now();
             input.value = '';
             autoResizeTextarea(input);
+
+            if (chat.title === 'New Conversation') {
+                chat.title = text.slice(0, 38) + (text.length > 38 ? '…' : '');
+            }
+            chat.messages.push({ id: 'msg_' + Date.now(), role: 'user', content: text, timestamp: Date.now() });
+            chat.updatedAt = Date.now();
             saveChats();
-            renderConversationList();
+            renderSidebar();
             renderMessages();
             updateHeaderUI();
+
+            // Optional Auto-Search before reply
+            if (state.settings.webSearchEnabled && state.settings.autoSearch) {
+                try {
+                    const sr = await executeWebSearch(text, state.settings.searchMaxResults);
+                    if (sr.results && sr.results.length > 0) {
+                        chat.messages.push({
+                            id: 'tool_' + Date.now(),
+                            role: 'tool',
+                            tool_call_id: 'auto_search_' + Date.now(),
+                            name: 'unsloth_web_search',
+                            args: { query: text, auto: true },
+                            searchSources: sr.results,
+                            searchProvider: sr.provider,
+                            content: JSON.stringify(sr, null, 2),
+                            timestamp: Date.now()
+                        });
+                        saveChats();
+                        renderMessages();
+                    }
+                } catch (err) {
+                    showToast('Auto-search skipped: ' + err.message, 'error');
+                }
+            }
 
             await runCompletionLoop(chat);
         }
 
-        function stopGeneration() {
-            if (state.abortController) {
-                state.abortController.abort();
-                state.abortController = null;
-            }
-            setGenerating(false);
-        }
+        async function runCompletionLoop(chat, depth = 0) {
+            if (depth > 4) return;
+            state.isGenerating = true;
+            state.abortController = new AbortController();
+            setGeneratingUI(true);
 
-        function setGenerating(active) {
-            state.isGenerating = active;
-            document.getElementById('sendBtn').classList.toggle('hidden', active);
-            document.getElementById('stopBtn').classList.toggle('hidden', !active);
-            document.getElementById('stopBtn').classList.toggle('flex', active);
-        }
+            const url = `${normalizeBaseUrl(state.settings.baseUrl)}/chat/completions`;
+            const enabledTools = getEnabledToolsForChat(chat);
 
-        async function runCompletionLoop(chat, maxIterations = 5) {
-            const baseUrl = normalizeBaseUrl(state.settings.baseUrl);
-            const model = state.settings.model || state.availableModels[0] || '';
-            if (!baseUrl) {
-                showError('Base URL is missing. Open Settings to configure it.');
-                return;
-            }
-            if (!model) {
-                showError('No model name selected. Click "Refresh" or set a model in Settings.');
-                return;
-            }
-
-            setGenerating(true);
-            hideError();
-
-            for (let iter = 0; iter < maxIterations; iter++) {
-                state.abortController = new AbortController();
-                const enabledTools = getEnabledToolsForChat(chat);
+            try {
                 const payload = {
-                    model,
+                    model: state.settings.model || undefined,
                     messages: buildApiMessages(chat),
                     temperature: Number(state.settings.temperature),
                     top_p: Number(state.settings.top_p),
@@ -1167,792 +1102,525 @@
                     payload.tools = enabledTools.map(t => t.definition);
                     payload.tool_choice = 'auto';
                 }
+                if (state.settings.webSearchEnabled && (state.settings.searchMode === 'native' || state.settings.searchMode === 'auto')) {
+                    payload.extra_body = { web_search: true };
+                }
 
                 const assistantMsg = {
-                    id: 'msg_' + Date.now() + '_' + iter,
+                    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
                     role: 'assistant',
                     content: '',
-                    tool_calls: [],
-                    timestamp: Date.now(),
-                    streaming: true
+                    tool_calls: null,
+                    timestamp: Date.now()
                 };
                 chat.messages.push(assistantMsg);
-                renderMessages(true);
+                renderMessages();
 
-                try {
-                    const res = await fetch(`${baseUrl}/chat/completions`, {
-                        method: 'POST',
-                        headers: getHeaders(),
-                        body: JSON.stringify(payload),
-                        signal: state.abortController.signal
-                    });
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify(payload),
+                    signal: state.abortController.signal
+                });
 
-                    if (!res.ok) {
-                        const errBody = await res.text().catch(() => '');
-                        throw new Error(`HTTP ${res.status}: ${errBody.slice(0, 300) || res.statusText}`);
-                    }
+                if (!res.ok) {
+                    const errText = await res.text().catch(() => res.statusText);
+                    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 180)}`);
+                }
 
-                    const contentType = res.headers.get('content-type') || '';
-                    if (payload.stream && contentType.includes('text/event-stream')) {
-                        const reader = res.body.getReader();
-                        const decoder = new TextDecoder();
-                        let buffer = '';
-                        const toolCallMap = {};
+                if (payload.stream && res.headers.get('content-type')?.includes('text/event-stream')) {
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    const toolCallAccum = {};
 
-                        while (true) {
-                            const { done, value } = await reader.read();
-                            if (done) break;
-                            buffer += decoder.decode(value, { stream: true });
-                            const lines = buffer.split('\n');
-                            buffer = lines.pop() || '';
-
-                            for (const line of lines) {
-                                const trimmed = line.trim();
-                                if (!trimmed.startsWith('data:')) continue;
-                                const dataStr = trimmed.slice(5).trim();
-                                if (dataStr === '[DONE]') continue;
-                                try {
-                                    const chunk = JSON.parse(dataStr);
-                                    const delta = chunk.choices?.[0]?.delta;
-                                    if (!delta) continue;
-                                    if (delta.content) {
-                                        assistantMsg.content += delta.content;
-                                        updateStreamingMessageDOM(assistantMsg.id, assistantMsg.content);
-                                    }
-                                    if (Array.isArray(delta.tool_calls)) {
-                                        for (const tc of delta.tool_calls) {
-                                            const idx = tc.index ?? 0;
-                                            if (!toolCallMap[idx]) {
-                                                toolCallMap[idx] = {
-                                                    id: tc.id || `call_${Date.now()}_${idx}`,
-                                                    type: 'function',
-                                                    function: { name: tc.function?.name || '', arguments: '' }
-                                                };
-                                            }
-                                            if (tc.id) toolCallMap[idx].id = tc.id;
-                                            if (tc.function?.name) toolCallMap[idx].function.name += tc.function.name;
-                                            if (tc.function?.arguments) toolCallMap[idx].function.arguments += tc.function.arguments;
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+                        for (const line of lines) {
+                            const trimmed = line.trim();
+                            if (!trimmed.startsWith('data:')) continue;
+                            const dataStr = trimmed.slice(5).trim();
+                            if (dataStr === '[DONE]') continue;
+                            try {
+                                const chunk = JSON.parse(dataStr);
+                                const delta = chunk.choices?.[0]?.delta;
+                                if (!delta) continue;
+                                if (delta.content) {
+                                    assistantMsg.content += delta.content;
+                                    updateLastAssistantMessage(assistantMsg);
+                                }
+                                if (Array.isArray(delta.tool_calls)) {
+                                    for (const tc of delta.tool_calls) {
+                                        const idx = tc.index ?? 0;
+                                        if (!toolCallAccum[idx]) {
+                                            toolCallAccum[idx] = { id: tc.id || `tc_${idx}`, type: 'function', function: { name: '', arguments: '' } };
                                         }
+                                        if (tc.id) toolCallAccum[idx].id = tc.id;
+                                        if (tc.function?.name) toolCallAccum[idx].function.name += tc.function.name;
+                                        if (tc.function?.arguments) toolCallAccum[idx].function.arguments += tc.function.arguments;
                                     }
-                                } catch (_) {}
-                            }
+                                }
+                            } catch (_) {}
                         }
-                        assistantMsg.tool_calls = Object.values(toolCallMap);
-                    } else {
-                        // Non-streaming fallback
-                        const data = await res.json();
-                        const msg = data.choices?.[0]?.message;
-                        assistantMsg.content = msg?.content || '';
-                        assistantMsg.tool_calls = msg?.tool_calls || [];
                     }
+                    const tcArr = Object.values(toolCallAccum);
+                    if (tcArr.length > 0) assistantMsg.tool_calls = tcArr;
+                } else {
+                    const data = await res.json();
+                    const msg = data.choices?.[0]?.message;
+                    assistantMsg.content = msg?.content || '';
+                    if (msg?.tool_calls) assistantMsg.tool_calls = msg.tool_calls;
+                }
 
-                    assistantMsg.streaming = false;
-                    chat.updatedAt = Date.now();
-                    saveChats();
+                saveChats();
+                renderMessages();
 
-                    // Execute tool calls if any
-                    if (assistantMsg.tool_calls && assistantMsg.tool_calls.length > 0) {
-                        for (const tc of assistantMsg.tool_calls) {
-                            let parsedArgs = {};
-                            try { parsedArgs = JSON.parse(tc.function.arguments || '{}'); } catch (_) {}
-                            const result = await executeToolCall(tc.function.name, parsedArgs);
-                            chat.messages.push({
-                                id: 'tool_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                                role: 'tool',
-                                tool_call_id: tc.id,
-                                name: tc.function.name,
-                                args: parsedArgs,
-                                content: JSON.stringify(result, null, 2),
-                                timestamp: Date.now()
-                            });
-                        }
-                        saveChats();
-                        renderMessages(true);
-                        continue; // Loop back to model with tool results
-                    }
-
-                    renderMessages(true);
-                    break;
-                } catch (err) {
-                    assistantMsg.streaming = false;
-                    if (err.name === 'AbortError') {
-                        if (!assistantMsg.content) chat.messages.pop();
-                        showToast('Generation stopped', 'info');
-                    } else {
-                        if (!assistantMsg.content) chat.messages.pop();
-                        showError(`API Error: ${escapeHtml(err.message)}`);
+                // Execute tool calls if requested by model
+                if (assistantMsg.tool_calls && assistantMsg.tool_calls.length > 0) {
+                    for (const tc of assistantMsg.tool_calls) {
+                        let parsedArgs = {};
+                        try { parsedArgs = JSON.parse(tc.function.arguments || '{}'); } catch (_) {}
+                        const result = await executeToolCall(tc.function.name, parsedArgs);
+                        chat.messages.push({
+                            id: 'tool_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                            role: 'tool',
+                            tool_call_id: tc.id,
+                            name: tc.function.name,
+                            args: parsedArgs,
+                            searchSources: tc.function.name === 'unsloth_web_search' ? (result.results || []) : null,
+                            searchProvider: result.provider || null,
+                            content: JSON.stringify(result, null, 2),
+                            timestamp: Date.now()
+                        });
                     }
                     saveChats();
                     renderMessages();
-                    break;
+                    await runCompletionLoop(chat, depth + 1);
                 }
-            }
-            state.abortController = null;
-            setGenerating(false);
-        }
-
-        function updateStreamingMessageDOM(msgId, content) {
-            const el = document.getElementById(`msg-content-${msgId}`);
-            if (!el) return;
-            el.innerHTML = renderMarkdown(content);
-            el.classList.add('streaming-cursor');
-            const scroller = document.getElementById('messagesContainer');
-            scroller.scrollTop = scroller.scrollHeight;
-        }
-
-        /* =========================================================
-           8. MESSAGE ACTIONS (EDIT, REGENERATE, DELETE, COPY)
-        ========================================================= */
-        function deleteMessage(msgId) {
-            const chat = getActiveChat();
-            if (!chat) return;
-            chat.messages = chat.messages.filter(m => m.id !== msgId);
-            saveChats();
-            renderMessages();
-        }
-
-        function copyMessage(msgId) {
-            const chat = getActiveChat();
-            const msg = chat?.messages.find(m => m.id === msgId);
-            if (msg) copyText(msg.content || '', 'Message copied');
-        }
-
-        function editMessage(msgId) {
-            const chat = getActiveChat();
-            const msg = chat?.messages.find(m => m.id === msgId);
-            if (!msg) return;
-            const updated = prompt('Edit message:', msg.content);
-            if (updated !== null) {
-                msg.content = updated;
-                chat.updatedAt = Date.now();
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    showToast('Generation stopped', 'info');
+                } else {
+                    showToast(`API Error: ${err.message}`, 'error');
+                    const last = chat.messages[chat.messages.length - 1];
+                    if (last && last.role === 'assistant' && !last.content) {
+                        last.content = `⚠️ **Error:** ${err.message}\n\nCheck your Unsloth Base URL, API key, or ngrok tunnel status in **Settings**.`;
+                        renderMessages();
+                    }
+                }
+            } finally {
+                state.isGenerating = false;
+                state.abortController = null;
+                setGeneratingUI(false);
                 saveChats();
-                renderMessages();
             }
         }
 
-        async function regenerateFromMessage(msgId) {
-            if (state.isGenerating) return;
-            const chat = getActiveChat();
-            if (!chat) return;
-            const idx = chat.messages.findIndex(m => m.id === msgId);
-            if (idx === -1) return;
-            chat.messages = chat.messages.slice(0, idx);
-            saveChats();
-            renderMessages();
-            await runCompletionLoop(chat);
+        function stopGeneration() {
+            if (state.abortController) state.abortController.abort();
         }
 
-        /* =========================================================
-           9. RENDERING UI
-        ========================================================= */
-        function highlightMatch(text, query) {
-            const safe = escapeHtml(text);
-            if (!query) return safe;
-            const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            return safe.replace(new RegExp(`(${escapedQuery})`, 'gi'), '<mark class="search-hl">$1</mark>');
+        function setGeneratingUI(busy) {
+            document.getElementById('sendBtn').classList.toggle('hidden', busy);
+            document.getElementById('stopBtn').classList.toggle('hidden', !busy);
         }
 
-        function renderConversationList() {
-            const container = document.getElementById('conversationList');
-            const query = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
-            document.getElementById('clearSearchBtn').classList.toggle('hidden', !query);
-
-            const sorted = [...state.chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            const filtered = query ? sorted.filter(chat => {
-                if ((chat.title || '').toLowerCase().includes(query)) return true;
-                return chat.messages.some(m => (m.content || '').toLowerCase().includes(query));
-            }) : sorted;
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 px-4 text-xs text-slate-500">${query ? 'No matching chats found.' : 'No conversations yet.<br>Click <b>+</b> to start chatting.'}</div>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(chat => {
-                const isActive = chat.id === state.activeChatId;
-                const char = chat.characterId ? state.characters.find(c => c.id === chat.characterId) : null;
-                let snippet = '';
-                if (query) {
-                    const hit = chat.messages.find(m => (m.content || '').toLowerCase().includes(query));
-                    if (hit) snippet = hit.content.slice(0, 70);
-                }
-                return `
-                <div onclick="selectChat('${chat.id}')" class="group relative px-3 py-2.5 rounded-xl cursor-pointer transition border ${isActive ? 'bg-surface-800 border-slate-700/80 text-white' : 'border-transparent hover:bg-surface-850 text-slate-300'}">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <div class="text-xs font-medium truncate">${highlightMatch(chat.title, query)}</div>
-                            ${snippet ? `<div class="text-[10px] text-slate-400 truncate mt-0.5">${highlightMatch(snippet, query)}</div>` : ''}
-                            <div class="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500">
-                                ${char ? `<span class="text-purple-400/90 truncate max-w-[110px]">${escapeHtml(char.name)}</span><span>•</span>` : ''}
-                                <span>${chat.messages.length} msgs</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition shrink-0">
-                            <button onclick="renameChat('${chat.id}', event)" title="Rename" class="p-1 text-slate-400 hover:text-white rounded"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                            <button onclick="deleteChat('${chat.id}', event)" title="Delete" class="p-1 text-slate-400 hover:text-rose-400 rounded"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        function renderSidebarCharacters() {
-            const container = document.getElementById('sidebarCharactersList');
-            container.innerHTML = `
-                <button onclick="openModal('charactersModal')" class="w-full py-2 rounded-xl border border-dashed border-slate-700 hover:border-purple-500/70 text-xs text-purple-300 hover:bg-purple-500/10 transition flex items-center justify-center gap-1.5 mb-2">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Manage / Import Cards
-                </button>
-            ` + state.characters.map(c => `
-                <div onclick="createNewChat('${c.id}')" class="p-2.5 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-800 hover:border-purple-500/40 cursor-pointer transition flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-lg bg-surface-900 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                        ${c.avatar ? `<img src="${escapeHtml(c.avatar)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : `<i data-lucide="user" class="w-4 h-4 text-purple-400"></i>`}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-medium text-white truncate">${escapeHtml(c.name)}</div>
-                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(c.description || 'Click to start chat')}</div>
-                    </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        function renderMessages(scrollToBottom = true) {
-            const container = document.getElementById('messagesContainer');
-            const chat = getActiveChat();
-
-            if (!chat || chat.messages.length === 0) {
-                const modelName = state.settings.model || 'your Unsloth model';
-                container.innerHTML = `
-                    <div class="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto px-4 fade-in">
-                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
-                            <i data-lucide="sparkles" class="w-7 h-7 text-indigo-400"></i>
-                        </div>
-                        <h2 class="text-xl font-semibold text-white mb-1.5">Ready to chat with Unsloth</h2>
-                        <p class="text-xs text-slate-400 mb-6 leading-relaxed">
-                            Targeting <code class="text-indigo-300">${escapeHtml(state.settings.baseUrl)}</code><br>
-                            Active model: <span class="font-mono text-slate-200">${escapeHtml(modelName)}</span>
-                        </p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
-                            <button onclick="quickPrompt('Calculate (42 * 1337) + sqrt(2025) using the calculator tool.')" class="p-3 rounded-xl bg-surface-900 hover:bg-surface-850 border border-slate-800 hover:border-indigo-500/40 transition">
-                                <div class="text-xs font-medium text-indigo-300 mb-0.5">Test Calculator Tool</div>
-                                <div class="text-[11px] text-slate-400">Run a math function call</div>
-                            </button>
-                            <button onclick="quickPrompt('What time is it right now and generate 2 UUIDs?')" class="p-3 rounded-xl bg-surface-900 hover:bg-surface-850 border border-slate-800 hover:border-indigo-500/40 transition">
-                                <div class="text-xs font-medium text-indigo-300 mb-0.5">Time & UUID Tools</div>
-                                <div class="text-[11px] text-slate-400">Verify multi-tool calling</div>
-                            </button>
-                            <button onclick="quickPrompt('Search Wikipedia for Unsloth AI and summarize it.')" class="p-3 rounded-xl bg-surface-900 hover:bg-surface-850 border border-slate-800 hover:border-indigo-500/40 transition">
-                                <div class="text-xs font-medium text-indigo-300 mb-0.5">Wikipedia Search Tool</div>
-                                <div class="text-[11px] text-slate-400">Client-side web lookup</div>
-                            </button>
-                            <button onclick="openModal('charactersModal')" class="p-3 rounded-xl bg-surface-900 hover:bg-surface-850 border border-slate-800 hover:border-purple-500/40 transition">
-                                <div class="text-xs font-medium text-purple-300 mb-0.5">Import Character Card</div>
-                                <div class="text-[11px] text-slate-400">Tavern / V2 JSON format</div>
-                            </button>
-                        </div>
-                    </div>`;
-                lucide.createIcons();
-                return;
-            }
-
-            const char = chat.characterId ? state.characters.find(c => c.id === chat.characterId) : null;
-            const charAvatarHtml = char && char.avatar
-                ? `<img src="${escapeHtml(char.avatar)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
-                : `<i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i>`;
-
-            container.innerHTML = chat.messages.map(m => {
-                if (m.role === 'tool') {
-                    return `
-                    <div class="max-w-4xl mx-auto pl-10 sm:pl-12 fade-in">
-                        <details class="group rounded-xl bg-surface-900 border border-indigo-500/25 overflow-hidden text-xs">
-                            <summary class="px-3.5 py-2 cursor-pointer flex items-center justify-between bg-indigo-500/5 hover:bg-indigo-500/10 transition select-none">
-                                <div class="flex items-center gap-2 text-indigo-300 font-medium">
-                                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-                                    <span>Tool Result: <code class="font-mono text-white">${escapeHtml(m.name)}</code></span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 group-open:rotate-180 transition">▼</span>
-                            </summary>
-                            <div class="p-3 space-y-2 border-t border-indigo-500/20 font-mono text-[11px] overflow-x-auto">
-                                ${m.args ? `<div><span class="text-slate-500">Arguments:</span><pre class="text-slate-300 mt-0.5">${escapeHtml(JSON.stringify(m.args, null, 2))}</pre></div>` : ''}
-                                <div><span class="text-slate-500">Output:</span><pre class="text-emerald-300 mt-0.5">${escapeHtml(m.content)}</pre></div>
-                            </div>
-                        </details>
-                    </div>`;
-                }
-
-                const isUser = m.role === 'user';
-                return `
-                <div class="max-w-4xl mx-auto flex gap-3 sm:gap-3.5 group fade-in ${isUser ? 'flex-row-reverse' : ''}">
-                    <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center overflow-hidden border ${isUser ? 'bg-indigo-600/20 border-indigo-500/40' : 'bg-surface-850 border-slate-700'}">
-                        ${isUser ? `<i data-lucide="user" class="w-4 h-4 text-indigo-300"></i>` : charAvatarHtml}
-                    </div>
-                    <div class="min-w-0 flex-1 ${isUser ? 'flex flex-col items-end' : ''}">
-                        <div class="flex items-center gap-2 mb-1 text-[11px] text-slate-400">
-                            <span class="font-medium text-slate-300">${isUser ? 'You' : escapeHtml(char?.name || 'Assistant')}</span>
-                            <span class="text-[10px] text-slate-500">${m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
-                        </div>
-                        <div class="rounded-2xl px-4 py-3 ${isUser ? 'bg-indigo-600/20 border border-indigo-500/35 text-slate-100 max-w-[85%]' : 'bg-surface-900 border border-slate-800/90 w-full'}">
-                            <div id="msg-content-${m.id}" class="prose-dark ${m.streaming ? 'streaming-cursor' : ''}">${isUser ? escapeHtml(m.content).replace(/\n/g, '<br>') : renderMarkdown(m.content || (m.tool_calls?.length ? '' : ''))}</div>
-                            ${(!isUser && m.tool_calls && m.tool_calls.length > 0) ? `
-                                <div class="mt-2 pt-2 border-t border-slate-800 flex flex-wrap gap-1.5">
-                                    ${m.tool_calls.map(tc => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono"><i data-lucide="zap" class="w-2.5 h-2.5"></i> ${escapeHtml(tc.function.name)}(...)</span>`).join('')}
-                                </div>` : ''}
-                        </div>
-                        <!-- Message Actions -->
-                        <div class="flex items-center gap-1 mt-1 opacity-0 group-hover:opacity-100 transition">
-                            <button onclick="copyMessage('${m.id}')" title="Copy" class="p-1 text-slate-500 hover:text-slate-200 rounded"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-                            <button onclick="editMessage('${m.id}')" title="Edit" class="p-1 text-slate-500 hover:text-slate-200 rounded"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            ${!isUser ? `<button onclick="regenerateFromMessage('${m.id}')" title="Regenerate" class="p-1 text-slate-500 hover:text-indigo-300 rounded"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>` : ''}
-                            <button onclick="deleteMessage('${m.id}')" title="Delete" class="p-1 text-slate-500 hover:text-rose-400 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-            lucide.createIcons();
-            if (scrollToBottom) {
+        function updateLastAssistantMessage(msg) {
+            const el = document.getElementById(`msg-content-${msg.id}`);
+            if (el) {
+                el.innerHTML = renderMarkdown(msg.content);
+                const container = document.getElementById('messagesContainer');
                 container.scrollTop = container.scrollHeight;
             }
         }
 
-        function updateHeaderUI() {
-            const chat = getActiveChat();
-            document.getElementById('activeChatTitle').textContent = chat ? chat.title : 'New Conversation';
-            document.getElementById('activeModelDisplay').textContent = state.settings.model || 'No model selected';
-            document.getElementById('streamStatusPill').textContent = state.settings.stream ? 'Stream ON' : 'Stream OFF';
+        /* =========================================================
+           7. RENDERING UI
+        ========================================================= */
+        function renderSidebar() {
+            const query = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+            const list = document.getElementById('conversationList');
+            const filtered = state.chats.filter(c => {
+                if (!query) return true;
+                if ((c.title || '').toLowerCase().includes(query)) return true;
+                return c.messages.some(m => (m.content || '').toLowerCase().includes(query));
+            });
 
-            const char = chat?.characterId ? state.characters.find(c => c.id === chat.characterId) : null;
-            const charBadge = document.getElementById('activeCharBadge');
-            const avatarBox = document.getElementById('activeCharAvatar');
-            if (char) {
-                charBadge.textContent = char.name;
-                charBadge.classList.remove('hidden');
-                avatarBox.innerHTML = char.avatar
-                    ? `<img src="${escapeHtml(char.avatar)}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
-                    : `<i data-lucide="user" class="w-4 h-4 text-purple-400"></i>`;
-            } else {
-                charBadge.classList.add('hidden');
-                avatarBox.innerHTML = `<i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i>`;
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">No conversations found</div>`;
+                return;
             }
 
-            const enabledTools = getEnabledToolsForChat(chat);
-            document.getElementById('sidebarToolsBadge').textContent = state.settings.toolsEnabled ? state.tools.filter(t => t.enabled).length : '0';
-            const headerBadge = document.getElementById('activeToolsHeaderBadge');
-            const headerCount = document.getElementById('activeToolsHeaderCount');
-            if (enabledTools.length > 0) {
-                headerBadge.classList.remove('hidden');
-                headerBadge.classList.add('inline-flex');
-                headerCount.textContent = enabledTools.length;
-            } else {
-                headerBadge.classList.add('hidden');
-                headerBadge.classList.remove('inline-flex');
-            }
-            const toggleBtn = document.getElementById('chatToolsToggleBtn');
-            toggleBtn.className = `p-2 rounded-lg border transition ${enabledTools.length > 0 ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300' : 'border-slate-700/70 bg-surface-850 text-slate-500'}`;
+            list.innerHTML = filtered.map(c => {
+                const active = c.id === state.activeChatId;
+                return `
+                <div onclick="selectChat('${c.id}')" class="group flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer transition ${active ? 'bg-indigo-600/20 border border-indigo-500/40 text-white' : 'hover:bg-surface-850 text-slate-300 border border-transparent'}">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 ${active ? 'text-indigo-400' : 'text-slate-500'}"></i>
+                    <span class="text-xs font-medium truncate flex-1">${escapeHtml(c.title)}</span>
+                    <button onclick="deleteChat(event, '${c.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-500/20 hover:text-rose-400 transition">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                </div>`;
+            }).join('');
             lucide.createIcons();
         }
 
-        function quickPrompt(text) {
-            const input = document.getElementById('messageInput');
-            input.value = text;
-            sendMessage();
+        function renderMessages() {
+            const chat = getActiveChat();
+            const container = document.getElementById('messagesContainer');
+            const char = getActiveCharacter();
+            if (!chat || chat.messages.length === 0) {
+                container.innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center text-center px-4 fade-in">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
+                        <i data-lucide="sparkles" class="w-7 h-7 text-indigo-400"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white mb-1">Unsloth Studio AI Chat</h3>
+                    <p class="text-xs text-slate-400 max-w-md">Connected to your Unsloth endpoint with built-in Web Search, client-side tools, and SillyTavern V2 character cards.</p>
+                </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = chat.messages.map(m => {
+                if (m.role === 'tool') {
+                    if (m.searchSources && m.searchSources.length > 0) {
+                        return `
+                        <div class="max-w-4xl mx-auto pl-10 sm:pl-12 fade-in">
+                            <details open class="group rounded-xl bg-surface-900 border border-emerald-500/30 overflow-hidden text-xs">
+                                <summary class="px-3.5 py-2 cursor-pointer flex items-center justify-between bg-emerald-500/5 hover:bg-emerald-500/10 transition select-none">
+                                    <div class="flex items-center gap-2 text-emerald-300 font-medium">
+                                        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                        <span>Search Sources (${m.searchSources.length})</span>
+                                        <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-[10px] text-emerald-200">${escapeHtml(m.searchProvider || 'Web Search')}</span>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 group-open:rotate-180 transition">▼</span>
+                                </summary>
+                                <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-emerald-500/20">
+                                    ${m.searchSources.map(src => {
+                                        let domain = '';
+                                        try { domain = new URL(src.url).hostname.replace(/^www\./, ''); } catch (_) { domain = src.source || 'web'; }
+                                        return `
+                                        <a href="${escapeHtml(src.url || '#')}" target="_blank" rel="noopener noreferrer" class="p-2.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-slate-800 hover:border-emerald-500/40 transition block min-w-0">
+                                            <div class="flex items-center gap-1.5 text-[10px] text-emerald-400 mb-0.5 truncate">
+                                                <i data-lucide="external-link" class="w-2.5 h-2.5 shrink-0"></i>
+                                                <span class="truncate">${escapeHtml(domain)}</span>
+                                            </div>
+                                            <div class="text-xs font-medium text-white truncate">${escapeHtml(src.title)}</div>
+                                            <div class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(src.snippet || '')}</div>
+                                        </a>`;
+                                    }).join('')}
+                                </div>
+                            </details>
+                        </div>`;
+                    }
+                    return `
+                    <div class="max-w-4xl mx-auto pl-10 sm:pl-12 fade-in">
+                        <details class="rounded-xl bg-surface-900 border border-slate-800 text-xs overflow-hidden">
+                            <summary class="px-3 py-1.5 cursor-pointer flex items-center gap-2 text-indigo-300 bg-surface-850/60 hover:bg-surface-850">
+                                <i data-lucide="wrench" class="w-3 h-3"></i>
+                                <span class="font-mono">${escapeHtml(m.name)}</span>
+                                <span class="text-slate-500 text-[10px]">tool result</span>
+                            </summary>
+                            <pre class="p-3 text-[11px] text-slate-300 overflow-x-auto max-h-48">${escapeHtml(m.content)}</pre>
+                        </details>
+                    </div>`;
+                }
+
+                if (m.role === 'user') {
+                    return `
+                    <div class="max-w-4xl mx-auto flex justify-end fade-in">
+                        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-indigo-600/90 text-white px-4 py-2.5 text-sm shadow-md whitespace-pre-wrap">${escapeHtml(m.content)}</div>
+                    </div>`;
+                }
+
+                return `
+                <div class="max-w-4xl mx-auto flex items-start gap-3 fade-in">
+                    <img src="${escapeHtml(char?.avatar || 'https://placehold.co/40x40/1e2230/818cf8?text=AI')}" onerror="this.src='https://placehold.co/40x40/1e2230/818cf8?text=AI'" class="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0 mt-0.5">
+                    <div class="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-surface-900 border border-slate-800/90 px-4 py-3 shadow-sm">
+                        <div id="msg-content-${m.id}" class="prose-dark">${renderMarkdown(m.content || (m.tool_calls ? '_Using tools..._' : ''))}</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function updateHeaderUI() {
+            const chat = getActiveChat();
+            const char = getActiveCharacter();
+            document.getElementById('activeChatTitle').textContent = chat?.title || 'New Conversation';
+            document.getElementById('sidebarCharName').textContent = char?.name || 'Default Assistant';
+            document.getElementById('sidebarCharAvatar').src = char?.avatar || 'https://placehold.co/40x40/1e2230/818cf8?text=AI';
+
+            const enabledTools = getEnabledToolsForChat(chat);
+            document.getElementById('activeToolsBadge').textContent = `${enabledTools.length} tool${enabledTools.length === 1 ? '' : 's'} active`;
+
+            const toggleBtn = document.getElementById('chatToolsToggleBtn');
+            toggleBtn.className = `p-2 rounded-lg border transition ${enabledTools.length > 0 ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300' : 'border-slate-700/70 bg-surface-850 text-slate-500'}`;
+
+            const searchBtn = document.getElementById('composerSearchBtn');
+            if (searchBtn) {
+                searchBtn.className = state.settings.webSearchEnabled
+                    ? 'px-2 py-1 rounded-lg text-[11px] font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 transition flex items-center gap-1'
+                    : 'px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-emerald-300 hover:bg-surface-800 border border-transparent transition flex items-center gap-1';
+            }
+            lucide.createIcons();
         }
 
         /* =========================================================
-           10. SETTINGS MODAL
+           8. MODALS: SETTINGS, TOOLS, CHARACTERS
         ========================================================= */
+        function openModal(id) {
+            if (id === 'settingsModal') populateSettingsModal();
+            if (id === 'toolsModal') renderToolsModal();
+            if (id === 'charactersModal') renderCharactersModal();
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
         function populateSettingsModal() {
             document.getElementById('settingBaseUrl').value = state.settings.baseUrl;
             document.getElementById('settingApiKey').value = state.settings.apiKey;
-            document.getElementById('settingModelManual').value = state.settings.model;
             document.getElementById('settingTemp').value = state.settings.temperature;
-            document.getElementById('tempVal').textContent = state.settings.temperature;
             document.getElementById('settingTopP').value = state.settings.top_p;
-            document.getElementById('topPVal').textContent = state.settings.top_p;
             document.getElementById('settingMaxTokens').value = state.settings.max_tokens;
             document.getElementById('settingSystemPrompt').value = state.settings.systemPrompt;
             document.getElementById('settingStream').checked = state.settings.stream;
-            const sel = document.getElementById('settingModelSelect');
-            if (state.availableModels.length) {
-                sel.innerHTML = state.availableModels.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-                if (state.availableModels.includes(state.settings.model)) sel.value = state.settings.model;
-            }
+            document.getElementById('settingSearchMode').value = state.settings.searchMode || 'auto';
+            document.getElementById('settingSearchMaxResults').value = state.settings.searchMaxResults || 5;
+            document.getElementById('settingSearchPath').value = state.settings.searchEndpointPath || '/search';
+            document.getElementById('settingFallbackSearchUrl').value = state.settings.fallbackSearchUrl || '';
+            document.getElementById('settingFallbackSearchKey').value = state.settings.fallbackSearchKey || '';
+            document.getElementById('settingAutoSearch').checked = Boolean(state.settings.autoSearch);
+            populateModelSelects();
         }
 
-        function syncModelFromSelect() {
-            const val = document.getElementById('settingModelSelect').value;
-            if (val) document.getElementById('settingModelManual').value = val;
-        }
-
-        function saveSettings() {
-            state.settings.baseUrl = normalizeBaseUrl(document.getElementById('settingBaseUrl').value);
+        function saveSettingsFromModal() {
+            state.settings.baseUrl = document.getElementById('settingBaseUrl').value.trim() || DEFAULT_SETTINGS.baseUrl;
             state.settings.apiKey = document.getElementById('settingApiKey').value.trim();
-            state.settings.model = document.getElementById('settingModelManual').value.trim() || document.getElementById('settingModelSelect').value;
-            state.settings.temperature = parseFloat(document.getElementById('settingTemp').value);
-            state.settings.top_p = parseFloat(document.getElementById('settingTopP').value);
+            state.settings.model = document.getElementById('settingModelSelect').value || state.settings.model;
+            state.settings.temperature = parseFloat(document.getElementById('settingTemp').value) || 0.7;
+            state.settings.top_p = parseFloat(document.getElementById('settingTopP').value) || 0.9;
             state.settings.max_tokens = parseInt(document.getElementById('settingMaxTokens').value, 10) || 2048;
             state.settings.systemPrompt = document.getElementById('settingSystemPrompt').value;
             state.settings.stream = document.getElementById('settingStream').checked;
+            state.settings.searchMode = document.getElementById('settingSearchMode').value;
+            state.settings.searchMaxResults = parseInt(document.getElementById('settingSearchMaxResults').value, 10) || 5;
+            state.settings.searchEndpointPath = document.getElementById('settingSearchPath').value.trim() || '/search';
+            state.settings.fallbackSearchUrl = document.getElementById('settingFallbackSearchUrl').value.trim();
+            state.settings.fallbackSearchKey = document.getElementById('settingFallbackSearchKey').value.trim();
+            state.settings.autoSearch = document.getElementById('settingAutoSearch').checked;
             saveSettingsStorage();
             closeModal('settingsModal');
             updateHeaderUI();
-            showToast('Settings saved', 'success');
             fetchModels(false);
+            showToast('Settings saved', 'success');
         }
 
-        function resetSettingsDefaults() {
-            state.settings = { ...DEFAULT_SETTINGS };
-            saveSettingsStorage();
-            populateSettingsModal();
-            showToast('Reset to defaults', 'info');
-        }
-
-        function toggleApiKeyVisibility() {
-            const inp = document.getElementById('settingApiKey');
-            inp.type = inp.type === 'password' ? 'text' : 'password';
-        }
-
-        /* =========================================================
-           11. TOOLS MODAL
-        ========================================================= */
         function renderToolsModal() {
-            document.getElementById('globalToolsEnabledToggle').checked = Boolean(state.settings.toolsEnabled);
-            const container = document.getElementById('toolsListContainer');
-            container.innerHTML = state.tools.map(t => `
-                <div class="p-3 rounded-xl bg-surface-850 border border-slate-800 flex items-start justify-between gap-3">
+            document.getElementById('globalToolsCheckbox').checked = Boolean(state.settings.toolsEnabled);
+            const list = document.getElementById('toolsList');
+            list.innerHTML = state.tools.map((t, i) => `
+                <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-surface-850 border border-slate-800">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-semibold font-mono text-indigo-300">${escapeHtml(t.definition.function.name)}</span>
-                            <span class="px-1.5 py-0.2 rounded text-[10px] ${t.builtin ? 'bg-slate-800 text-slate-400' : 'bg-purple-500/20 text-purple-300'}">${t.builtin ? 'Built-in' : 'Custom'}</span>
+                            <span class="text-xs font-semibold font-mono text-white">${escapeHtml(t.definition.function.name)}</span>
+                            ${t.builtin ? '<span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-[10px] text-indigo-300">Built-in</span>' : '<span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-[10px] text-emerald-300">Custom</span>'}
                         </div>
                         <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.definition.function.description || '')}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        ${!t.builtin ? `<button onclick="deleteCustomTool('${t.id}')" class="text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-                        <input type="checkbox" ${t.enabled ? 'checked' : ''} onchange="toggleSingleTool('${t.id}', this.checked)" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
+                        ${!t.builtin ? `<button onclick="deleteCustomTool(${i})" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                        <input type="checkbox" ${t.enabled ? 'checked' : ''} onchange="toggleTool(${i}, this.checked)" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
                     </div>
                 </div>
             `).join('');
             lucide.createIcons();
         }
 
-        function toggleGlobalTools(enabled) {
-            state.settings.toolsEnabled = enabled;
+        function toggleGlobalTools(val) {
+            state.settings.toolsEnabled = val;
             saveSettingsStorage();
             updateHeaderUI();
         }
 
-        function toggleSingleTool(id, enabled) {
-            const tool = state.tools.find(t => t.id === id);
-            if (tool) {
-                tool.enabled = enabled;
-                saveTools();
-                updateHeaderUI();
-            }
+        function toggleTool(idx, val) {
+            state.tools[idx].enabled = val;
+            saveTools();
+            updateHeaderUI();
         }
 
-        function addCustomTool() {
-            const raw = document.getElementById('customToolJson').value.trim();
-            if (!raw) return;
-            try {
-                const parsed = JSON.parse(raw);
-                const fn = parsed.function || parsed;
-                if (!fn.name) throw new Error('Tool JSON must include function.name');
-                const def = parsed.type === 'function' ? parsed : { type: 'function', function: fn };
-                state.tools.push({ id: 'custom_' + Date.now(), builtin: false, enabled: true, definition: def });
-                saveTools();
-                document.getElementById('customToolJson').value = '';
-                renderToolsModal();
-                updateHeaderUI();
-                showToast(`Added tool "${fn.name}"`, 'success');
-            } catch (e) {
-                showToast('Invalid JSON: ' + e.message, 'error');
-            }
-        }
-
-        function deleteCustomTool(id) {
-            state.tools = state.tools.filter(t => t.id !== id);
+        function deleteCustomTool(idx) {
+            state.tools.splice(idx, 1);
             saveTools();
             renderToolsModal();
             updateHeaderUI();
         }
 
-        /* =========================================================
-           12. CHARACTER IMPORT / EXPORT (CHARA CARD V2)
-        ========================================================= */
-        function renderCharactersModal() {
-            const list = document.getElementById('charactersModalList');
-            const selectedId = document.getElementById('charId').value;
-            list.innerHTML = state.characters.map(c => `
-                <div onclick="editCharacter('${c.id}')" class="p-2.5 rounded-xl border cursor-pointer transition flex items-center gap-2.5 ${c.id === selectedId ? 'bg-surface-800 border-purple-500/60' : 'bg-surface-850 border-slate-800 hover:border-slate-700'}">
-                    <div class="w-10 h-10 rounded-lg bg-surface-900 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                        ${c.avatar ? `<img src="${escapeHtml(c.avatar)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : `<i data-lucide="user" class="w-4 h-4 text-purple-400"></i>`}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-semibold text-white truncate">${escapeHtml(c.name)}</div>
-                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(c.description || '')}</div>
-                    </div>
-                </div>
-            `).join('');
-            renderSidebarCharacters();
-            lucide.createIcons();
-        }
-
-        function newCharacterForm() {
-            document.getElementById('charFormTitle').textContent = 'Create Character';
-            document.getElementById('charId').value = '';
-            document.getElementById('charName').value = '';
-            document.getElementById('charAvatarUrl').value = '';
-            document.getElementById('charDescription').value = '';
-            document.getElementById('charPersonality').value = '';
-            document.getElementById('charScenario').value = '';
-            document.getElementById('charSystemPrompt').value = '';
-            document.getElementById('charFirstMes').value = '';
-            document.getElementById('charMesExample').value = '';
-            updateCharAvatarPreview('');
-            document.getElementById('exportCharBtn').classList.add('hidden');
-            document.getElementById('deleteCharBtn').classList.add('hidden');
-            renderCharactersModal();
-        }
-
-        function editCharacter(id) {
-            const c = state.characters.find(x => x.id === id);
-            if (!c) return;
-            document.getElementById('charFormTitle').textContent = `Edit: ${c.name}`;
-            document.getElementById('charId').value = c.id;
-            document.getElementById('charName').value = c.name || '';
-            document.getElementById('charAvatarUrl').value = c.avatar || '';
-            document.getElementById('charDescription').value = c.description || '';
-            document.getElementById('charPersonality').value = c.personality || '';
-            document.getElementById('charScenario').value = c.scenario || '';
-            document.getElementById('charSystemPrompt').value = c.system_prompt || '';
-            document.getElementById('charFirstMes').value = c.first_mes || '';
-            document.getElementById('charMesExample').value = c.mes_example || '';
-            updateCharAvatarPreview(c.avatar || '');
-            document.getElementById('exportCharBtn').classList.remove('hidden');
-            document.getElementById('deleteCharBtn').classList.remove('hidden');
-            renderCharactersModal();
-        }
-
-        function updateCharAvatarPreview(url) {
-            const box = document.getElementById('charAvatarPreview');
-            box.innerHTML = url
-                ? `<img src="${escapeHtml(url)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i data-lucide=\\'user\\' class=\\'w-6 h-6 text-slate-500\\'></i>'">`
-                : `<i data-lucide="user" class="w-6 h-6 text-slate-500"></i>`;
-            lucide.createIcons();
-        }
-
-        function uploadCharAvatar(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                document.getElementById('charAvatarUrl').value = e.target.result;
-                updateCharAvatarPreview(e.target.result);
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function saveCharacterForm() {
-            const name = document.getElementById('charName').value.trim();
-            if (!name) {
-                showToast('Character name is required', 'error');
-                return null;
-            }
-            const existingId = document.getElementById('charId').value;
-            const charObj = {
-                id: existingId || ('char_' + Date.now()),
-                name,
-                avatar: document.getElementById('charAvatarUrl').value.trim(),
-                description: document.getElementById('charDescription').value.trim(),
-                personality: document.getElementById('charPersonality').value.trim(),
-                scenario: document.getElementById('charScenario').value.trim(),
-                system_prompt: document.getElementById('charSystemPrompt').value.trim(),
-                first_mes: document.getElementById('charFirstMes').value.trim(),
-                mes_example: document.getElementById('charMesExample').value.trim()
-            };
-            if (existingId) {
-                const idx = state.characters.findIndex(c => c.id === existingId);
-                if (idx !== -1) state.characters[idx] = charObj;
-            } else {
-                state.characters.push(charObj);
-            }
-            saveCharacters();
-            editCharacter(charObj.id);
-            updateHeaderUI();
-            showToast(`Saved "${name}"`, 'success');
-            return charObj;
-        }
-
-        function startChatWithSelectedChar() {
-            const saved = saveCharacterForm();
-            if (!saved) return;
-            closeModal('charactersModal');
-            createNewChat(saved.id);
-        }
-
-        function deleteSelectedCharacter() {
-            const id = document.getElementById('charId').value;
-            if (!id) return;
-            showConfirm('Delete Character', 'Remove this character from your library?', () => {
-                state.characters = state.characters.filter(c => c.id !== id);
-                saveCharacters();
-                newCharacterForm();
+        function addCustomTool() {
+            const raw = document.getElementById('customToolJson').value.trim();
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.function?.name) throw new Error('Missing function.name');
+                state.tools.push({ id: 'custom_' + Date.now(), builtin: false, enabled: true, definition: parsed });
+                saveTools();
+                document.getElementById('customToolJson').value = '';
+                renderToolsModal();
                 updateHeaderUI();
-            });
+                showToast('Custom tool added', 'success');
+            } catch (err) {
+                showToast('Invalid JSON schema: ' + err.message, 'error');
+            }
         }
 
-        function exportSelectedCharacter() {
-            const id = document.getElementById('charId').value;
-            const c = state.characters.find(x => x.id === id);
+        function renderCharactersModal() {
+            const list = document.getElementById('charactersList');
+            list.innerHTML = state.characters.map(c => {
+                const active = c.id === state.activeCharacterId;
+                return `
+                <div onclick="selectCharacter('${c.id}')" class="p-3 rounded-xl border cursor-pointer transition flex items-start gap-3 ${active ? 'bg-indigo-600/15 border-indigo-500/60' : 'bg-surface-850 border-slate-800 hover:border-slate-600'}">
+                    <img src="${escapeHtml(c.avatar || 'https://placehold.co/60x60/1e2230/818cf8?text=AI')}" onerror="this.src='https://placehold.co/60x60/1e2230/818cf8?text=AI'" class="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <div class="text-xs font-semibold text-white truncate">${escapeHtml(c.name)}</div>
+                            ${active ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-medium">Active</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(c.description || '')}</p>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function selectCharacter(id) {
+            state.activeCharacterId = id;
+            const chat = getActiveChat();
+            if (chat) chat.characterId = id;
+            saveChats();
+            renderCharactersModal();
+            updateHeaderUI();
+            renderMessages();
+            showToast('Character activated', 'success');
+        }
+
+        function createNewCharacterPrompt() {
+            document.getElementById('charEditorPanel').classList.remove('hidden');
+        }
+
+        function saveNewCharacter() {
+            const name = document.getElementById('newCharName').value.trim();
+            if (!name) return showToast('Character name is required', 'error');
+            const char = {
+                id: 'char_' + Date.now(),
+                name,
+                avatar: document.getElementById('newCharAvatar').value.trim() || `https://placehold.co/80x80/1e2230/818cf8?text=${encodeURIComponent(name.slice(0,2))}`,
+                description: document.getElementById('newCharDesc').value.trim(),
+                system_prompt: document.getElementById('newCharSystem').value.trim(),
+                first_mes: document.getElementById('newCharFirstMes').value.trim()
+            };
+            state.characters.push(char);
+            state.activeCharacterId = char.id;
+            saveCharacters();
+            document.getElementById('charEditorPanel').classList.add('hidden');
+            renderCharactersModal();
+            updateHeaderUI();
+            showToast(`Created ${name}`, 'success');
+        }
+
+        function exportActiveCharacter() {
+            const c = getActiveCharacter();
             if (!c) return;
-            // Standardized SillyTavern / V2 Character Card JSON format
-            const cardV2 = {
+            const v2Card = {
                 spec: 'chara_card_v2',
                 spec_version: '2.0',
                 data: {
                     name: c.name,
                     description: c.description || '',
                     personality: c.personality || '',
-                    scenario: c.scenario || '',
+                    scenario: '',
                     first_mes: c.first_mes || '',
-                    mes_example: c.mes_example || '',
+                    mes_example: '',
                     system_prompt: c.system_prompt || '',
-                    avatar: c.avatar || '',
-                    creator_notes: 'Exported from Unsloth Studio',
-                    tags: []
-                },
-                // Fallback flat fields
-                name: c.name,
-                description: c.description || '',
-                personality: c.personality || '',
-                scenario: c.scenario || '',
-                first_mes: c.first_mes || '',
-                mes_example: c.mes_example || '',
-                system_prompt: c.system_prompt || '',
-                avatar: c.avatar || ''
-            };
-            downloadJson(cardV2, `${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_card_v2.json`);
-            showToast(`Exported "${c.name}" as V2 JSON`, 'success');
-        }
-
-        function importCharacterCard(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    const d = parsed.spec === 'chara_card_v2' && parsed.data ? parsed.data : parsed;
-                    if (!d.name) throw new Error('Missing character name field');
-                    const newChar = {
-                        id: 'char_' + Date.now(),
-                        name: d.name,
-                        avatar: d.avatar || parsed.avatar || '',
-                        description: d.description || '',
-                        personality: d.personality || '',
-                        scenario: d.scenario || '',
-                        system_prompt: d.system_prompt || d.systemPrompt || '',
-                        first_mes: d.first_mes || d.firstMessage || d.greeting || '',
-                        mes_example: d.mes_example || ''
-                    };
-                    state.characters.push(newChar);
-                    saveCharacters();
-                    editCharacter(newChar.id);
-                    showToast(`Imported character "${newChar.name}"`, 'success');
-                } catch (err) {
-                    showToast('Import failed: ' + err.message, 'error');
+                    avatar: c.avatar || ''
                 }
             };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        /* =========================================================
-           13. HISTORY EXPORT / IMPORT / CLEAR
-        ========================================================= */
-        function exportHistory() {
-            downloadJson({ exportedAt: new Date().toISOString(), chats: state.chats }, `unsloth_chat_history_${Date.now()}.json`);
-            showToast('Chat history exported', 'success');
-        }
-
-        function importHistory(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    const chats = Array.isArray(parsed) ? parsed : parsed.chats;
-                    if (!Array.isArray(chats)) throw new Error('Invalid history format');
-                    const existingIds = new Set(state.chats.map(c => c.id));
-                    let added = 0;
-                    for (const c of chats) {
-                        if (c.id && !existingIds.has(c.id)) {
-                            state.chats.push(c);
-                            added++;
-                        }
-                    }
-                    saveChats();
-                    renderConversationList();
-                    showToast(`Imported ${added} conversation(s)`, 'success');
-                } catch (err) {
-                    showToast('History import failed: ' + err.message, 'error');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        function promptClearAllHistory() {
-            showConfirm('Clear All History', 'Delete all saved conversations from local storage? This cannot be undone.', () => {
-                state.chats = [];
-                state.activeChatId = null;
-                saveChats();
-                saveActiveChatId();
-                renderConversationList();
-                renderMessages();
-                updateHeaderUI();
-                showToast('All history cleared', 'info');
-            });
-        }
-
-        function downloadJson(obj, filename) {
-            const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
+            const blob = new Blob([JSON.stringify(v2Card, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
+            a.href = URL.createObjectURL(blob);
+            a.download = `${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_v2.json`;
             a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            showToast('Exported SillyTavern V2 JSON', 'success');
+        }
+
+        async function importCharacterFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                let parsed = null;
+                if (file.name.toLowerCase().endsWith('.json')) {
+                    parsed = JSON.parse(await file.text());
+                } else if (file.name.toLowerCase().endsWith('.png')) {
+                    // Basic PNG tEXt "chara" chunk parser for SillyTavern V2 PNG cards
+                    const buf = new Uint8Array(await file.arrayBuffer());
+                    const view = new DataView(buf.buffer);
+                    let offset = 8;
+                    while (offset < buf.length) {
+                        const len = view.getUint32(offset);
+                        const type = String.fromCharCode(...buf.slice(offset + 4, offset + 8));
+                        if (type === 'tEXt') {
+                            const chunkData = buf.slice(offset + 8, offset + 8 + len);
+                            const nullIdx = chunkData.indexOf(0);
+                            const key = new TextDecoder().decode(chunkData.slice(0, nullIdx));
+                            if (key === 'chara') {
+                                const b64 = new TextDecoder().decode(chunkData.slice(nullIdx + 1));
+                                parsed = JSON.parse(atob(b64));
+                                break;
+                            }
+                        }
+                        offset += 12 + len;
+                    }
+                    if (!parsed) throw new Error('No SillyTavern "chara" metadata found in PNG');
+                }
+                const d = parsed?.data || parsed;
+                if (!d?.name) throw new Error('Invalid character card JSON');
+                const newChar = {
+                    id: 'char_' + Date.now(),
+                    name: d.name,
+                    avatar: d.avatar || `https://placehold.co/80x80/1e2230/818cf8?text=${encodeURIComponent(d.name.slice(0,2))}`,
+                    description: d.description || '',
+                    personality: d.personality || '',
+                    system_prompt: d.system_prompt || '',
+                    first_mes: d.first_mes || ''
+                };
+                state.characters.push(newChar);
+                state.activeCharacterId = newChar.id;
+                saveCharacters();
+                renderCharactersModal();
+                updateHeaderUI();
+                showToast(`Imported ${newChar.name}`, 'success');
+            } catch (err) {
+                showToast('Import failed: ' + err.message, 'error');
+            } finally {
+                event.target.value = '';
+            }
         }
 
         /* =========================================================
-           14. UI UTILITIES (MODALS, SIDEBAR, TOASTS, CONFIRM)
+           9. LAYOUT HELPERS & INIT
         ========================================================= */
-        function openModal(id) {
-            const m = document.getElementById(id);
-            if (!m) return;
-            if (id === 'settingsModal') populateSettingsModal();
-            if (id === 'toolsModal') renderToolsModal();
-            if (id === 'charactersModal') {
-                renderCharactersModal();
-                if (!document.getElementById('charId').value && state.characters[0]) editCharacter(state.characters[0].id);
-            }
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-            lucide.createIcons();
-        }
-
-        function closeModal(id) {
-            const m = document.getElementById(id);
-            if (!m) return;
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-
         function toggleSidebar(show) {
             const sb = document.getElementById('sidebar');
             const bd = document.getElementById('sidebarBackdrop');
@@ -1965,67 +1633,11 @@
             }
         }
 
-        function switchSidebarTab(tab) {
-            const chatsList = document.getElementById('conversationList');
-            const charsList = document.getElementById('sidebarCharactersList');
-            const btnChats = document.getElementById('tabChatsBtn');
-            const btnChars = document.getElementById('tabCharsBtn');
-            if (tab === 'chats') {
-                chatsList.classList.remove('hidden');
-                charsList.classList.add('hidden');
-                btnChats.className = 'flex-1 py-1.5 text-xs font-medium rounded-lg bg-surface-800 text-white border border-slate-700/70 transition flex items-center justify-center gap-1.5';
-                btnChars.className = 'flex-1 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 hover:bg-surface-850 transition flex items-center justify-center gap-1.5';
-            } else {
-                chatsList.classList.add('hidden');
-                charsList.classList.remove('hidden');
-                renderSidebarCharacters();
-                btnChars.className = 'flex-1 py-1.5 text-xs font-medium rounded-lg bg-surface-800 text-white border border-slate-700/70 transition flex items-center justify-center gap-1.5';
-                btnChats.className = 'flex-1 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 hover:bg-surface-850 transition flex items-center justify-center gap-1.5';
+        function handleInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
             }
-        }
-
-        function clearSearch() {
-            document.getElementById('globalSearchInput').value = '';
-            renderConversationList();
-        }
-
-        function showError(htmlMsg) {
-            document.getElementById('errorBannerText').innerHTML = htmlMsg;
-            document.getElementById('errorBanner').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function hideError() {
-            document.getElementById('errorBanner').classList.add('hidden');
-        }
-
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const el = document.createElement('div');
-            const color = type === 'success' ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                : type === 'error' ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
-                : 'border-indigo-500/40 bg-surface-850 text-slate-200';
-            el.className = `px-3.5 py-2 rounded-xl border ${color} text-xs font-medium shadow-lg backdrop-blur-md fade-in pointer-events-auto`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 2600);
-        }
-
-        function showConfirm(title, message, onConfirm) {
-            document.getElementById('confirmTitle').textContent = title;
-            document.getElementById('confirmMessage').textContent = message;
-            state.confirmResolver = onConfirm;
-            const m = document.getElementById('confirmModal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-
-        function resolveConfirm(ok) {
-            const m = document.getElementById('confirmModal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-            if (ok && typeof state.confirmResolver === 'function') state.confirmResolver();
-            state.confirmResolver = null;
         }
 
         function autoResizeTextarea(el) {
@@ -2033,29 +1645,14 @@
             el.style.height = Math.min(el.scrollHeight, 192) + 'px';
         }
 
-        /* =========================================================
-           15. BOOTSTRAP
-        ========================================================= */
-        window.addEventListener('DOMContentLoaded', () => {
-            loadState();
-            renderConversationList();
-            renderSidebarCharacters();
+        window.onload = function () {
+            loadStorage();
+            renderSidebar();
             renderMessages();
             updateHeaderUI();
-            lucide.createIcons();
-
-            const msgInput = document.getElementById('messageInput');
-            msgInput.addEventListener('input', () => autoResizeTextarea(msgInput));
-            msgInput.addEventListener('keydown', e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-
-            // Auto-fetch available models from your Unsloth endpoint on load
             fetchModels(false);
-        });
+            lucide.createIcons();
+        };
     </script>
 </body>
 </html>
