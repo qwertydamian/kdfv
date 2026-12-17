@@ -1,1847 +1,2047 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unsloth Chat — Toggleable Tools & Code</title>
+  <title>Unsloth OpenAI Workbench</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Marked.js for Markdown rendering & DOMPurify for safe HTML sanitization -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#0b0e14',
+            surface: '#111620',
+            surfaceHover: '#171e2c',
+            borderSubtle: '#1f293a',
+            accent: '#10b981',
+            accentHover: '#059669',
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #0f1115;
-      --panel: #171a21;
-      --panel-2: #1f242e;
-      --border: #2c3340;
-      --text: #e6e9ef;
-      --muted: #9aa4b2;
-      --accent: #6c8cff;
-      --accent-hover: #5878f5;
-      --danger: #e05a6d;
-      --ok: #38b27c;
-      --tool-accent: #a67cff;
-      --user-bubble: #25304b;
-      --bot-bubble: #1b2029;
-      --code-bg: #0b0d11;
+    /* Custom subtle scrollbars and prose styles for developer workbench */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 2;
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand {
-      font-weight: 600;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .key-badge {
-      font-size: 0.72rem;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      font-weight: 500;
-    }
-
-    .key-badge.missing {
-      color: var(--danger);
-      border-color: rgba(224, 90, 109, 0.45);
-      background: rgba(224, 90, 109, 0.1);
-    }
-
-    .key-badge.present {
-      color: var(--ok);
-      border-color: rgba(56, 178, 124, 0.45);
-      background: rgba(56, 178, 124, 0.1);
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      flex: 1;
-      justify-content: flex-end;
-    }
-
-    .key-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    input, select, button, textarea {
-      font-family: inherit;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    input, select {
-      padding: 6px 10px;
-      outline: none;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-
-    input.needs-key {
-      border-color: var(--danger);
-    }
-
-    #baseUrlInput { width: 245px; }
-    #apiKeyInput { width: 180px; }
-    #modelSelect { min-width: 155px; max-width: 225px; }
-    #customModelInput { width: 145px; }
-
-    button {
-      padding: 6px 11px;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    button:hover:not(:disabled) {
-      background: #282f3c;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 500;
-    }
-
-    button.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    button.icon-btn {
-      padding: 5px 8px;
-      font-size: 0.8rem;
-      line-height: 1;
-    }
-
-    .workspace {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      position: relative;
-    }
-
-    /* Sidebar */
-    aside.sidebar {
-      width: 270px;
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-
-    aside.sidebar.collapsed {
-      display: none;
-    }
-
-    .sidebar-header {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 8px;
-    }
-
-    #newChatBtn {
-      flex: 1;
-      text-align: center;
-      font-weight: 500;
-    }
-
-    .thread-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .thread-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 9px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      color: var(--muted);
-      transition: background 0.12s ease, color 0.12s ease;
-    }
-
-    .thread-item:hover {
-      background: var(--panel-2);
-      color: var(--text);
-    }
-
-    .thread-item.active {
-      background: var(--panel-2);
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    .thread-title {
-      flex: 1;
-      font-size: 0.85rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .thread-actions {
-      display: flex;
-      gap: 2px;
-      opacity: 0.75;
-    }
-
-    .thread-item:hover .thread-actions,
-    .thread-item.active .thread-actions {
-      opacity: 1;
-    }
-
-    .thread-actions button {
+    ::-webkit-scrollbar-track {
       background: transparent;
-      border: none;
-      padding: 3px 5px;
-      font-size: 0.75rem;
-      color: var(--muted);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #263248;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374766;
     }
 
-    .thread-actions button:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
+    .prose-chat p {
+      margin-bottom: 0.65rem;
+      line-height: 1.6;
     }
-
-    .thread-actions button.delete-btn:hover {
-      color: var(--danger);
+    .prose-chat p:last-child {
+      margin-bottom: 0;
     }
-
-    .sidebar-footer {
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      font-size: 0.75rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .prose-chat ul, .prose-chat ol {
+      margin: 0.4rem 0 0.75rem 1.35rem;
     }
-
-    .sidebar-footer button {
-      padding: 4px 8px;
-      font-size: 0.74rem;
+    .prose-chat ul { list-style-type: disc; }
+    .prose-chat ol { list-style-type: decimal; }
+    .prose-chat li { margin-bottom: 0.25rem; }
+    .prose-chat h1, .prose-chat h2, .prose-chat h3 {
+      font-weight: 600;
+      margin-top: 0.9rem;
+      margin-bottom: 0.45rem;
+      color: #f8fafc;
     }
-
-    /* Main chat column */
-    .chat-column {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
+    .prose-chat h1 { font-size: 1.15rem; }
+    .prose-chat h2 { font-size: 1.05rem; }
+    .prose-chat h3 { font-size: 0.98rem; }
+    .prose-chat code:not(pre code) {
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      padding: 0.12rem 0.35rem;
+      border-radius: 0.3rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
     }
-
-    main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      max-width: 920px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .message {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+    .prose-chat pre {
+      background: #080b10;
+      border: 1px solid #1f293a;
+      border-radius: 0.6rem;
+      padding: 0.75rem 0.9rem;
+      overflow-x: auto;
+      margin: 0.6rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
       line-height: 1.5;
-      word-break: break-word;
     }
-
-    .message.user {
-      background: var(--user-bubble);
-      align-self: flex-end;
-      max-width: 82%;
-      white-space: pre-wrap;
+    .prose-chat blockquote {
+      border-left: 3px solid #10b981;
+      padding-left: 0.75rem;
+      color: #94a3b8;
+      margin: 0.5rem 0;
     }
-
-    .message.assistant {
-      background: var(--bot-bubble);
-      align-self: flex-start;
-      max-width: 90%;
-    }
-
-    .message.tool-trace {
-      background: rgba(166, 124, 255, 0.08);
-      border-color: rgba(166, 124, 255, 0.35);
-      align-self: flex-start;
-      max-width: 90%;
-      font-size: 0.8rem;
-    }
-
-    .tool-trace-title {
-      font-weight: 600;
-      color: #cbb5ff;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.76rem;
-    }
-
-    .tool-trace pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.76rem;
-      color: #dce3f0;
-      white-space: pre-wrap;
-    }
-
-    .message.system-note {
-      background: transparent;
-      border-style: dashed;
-      color: var(--muted);
-      font-size: 0.82rem;
-      align-self: center;
-      text-align: center;
-      white-space: pre-wrap;
-    }
-
-    .prose-chunk {
-      white-space: pre-wrap;
-    }
-
-    code.inline-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.82em;
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 1px 5px;
-      color: #c8d7ff;
-    }
-
-    .code-block {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 4px 0;
-    }
-
-    .code-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      background: #12161e;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.74rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    .copy-code-btn {
-      padding: 2px 8px;
-      font-size: 0.72rem;
-      border-radius: 5px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .code-block pre {
-      padding: 10px 12px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.82rem;
-      line-height: 1.45;
-      color: #e6e9ef;
-      white-space: pre;
-    }
-
-    .meta {
-      font-size: 0.75rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .msg-attachments {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .msg-attachments img {
-      max-width: 240px;
-      max-height: 180px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      object-fit: cover;
-    }
-
-    .file-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.78rem;
-      color: var(--text);
-    }
-
-    .composer-wrap {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 10px 16px 12px;
-    }
-
-    .composer {
-      max-width: 920px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .tools-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .tools-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-right: 2px;
-    }
-
-    .tool-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.14s ease;
-    }
-
-    .tool-chip input {
-      accent-color: var(--tool-accent);
-      cursor: pointer;
-    }
-
-    .tool-chip.active {
-      color: #efe8ff;
-      border-color: rgba(166, 124, 255, 0.65);
-      background: rgba(166, 124, 255, 0.16);
-    }
-
-    .tool-chip .remove-custom {
-      background: transparent;
-      border: none;
-      color: inherit;
-      padding: 0 2px;
-      font-size: 0.8rem;
-      line-height: 1;
-    }
-
-    .add-tool-btn {
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-    }
-
-    .staged-files {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .staged-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.8rem;
-    }
-
-    .staged-item img {
-      width: 28px;
-      height: 28px;
-      border-radius: 4px;
-      object-fit: cover;
-    }
-
-    .staged-item button {
-      padding: 1px 6px;
-      font-size: 0.75rem;
-      border-radius: 4px;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-    }
-
-    textarea {
-      flex: 1;
-      resize: none;
-      min-height: 44px;
-      max-height: 180px;
-      padding: 10px 12px;
-      line-height: 1.45;
-    }
-
-    .status {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .toggles {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .error-text {
-      color: var(--danger);
-    }
-
-    /* Custom Tool Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 20;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .prose-chat table {
       width: 100%;
-      max-width: 540px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      border-collapse: collapse;
+      margin: 0.6rem 0;
+      font-size: 0.85rem;
     }
-
-    .modal h3 {
-      font-size: 0.95rem;
+    .prose-chat th, .prose-chat td {
+      border: 1px solid #1f293a;
+      padding: 0.4rem 0.6rem;
+      text-align: left;
     }
-
-    .modal p {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .modal textarea {
-      min-height: 210px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.78rem;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    @media (max-width: 760px) {
-      aside.sidebar {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 5;
-        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.45);
-      }
+    .prose-chat th {
+      background: #131a26;
+      font-weight: 600;
     }
   </style>
 </head>
-<body>
-  <header>
-    <div class="brand-group">
-      <button id="toggleSidebarBtn" class="icon-btn" type="button" title="Toggle chat sidebar">☰</button>
-      <div class="brand">🦥 Unsloth Chat</div>
-      <span id="keyBadge" class="key-badge missing">Key Required</span>
-    </div>
-    <div class="controls">
-      <input id="baseUrlInput" type="text" placeholder="https://foe-percolate-babied.ngrok-free.dev/" title="Unsloth Base URL" />
-      <div class="key-wrap">
-        <input id="apiKeyInput" type="password" placeholder="API Key (required)" title="Bearer API Key (required)" />
-        <button id="toggleKeyVisBtn" class="icon-btn" type="button" title="Show or hide API key">👁</button>
-      </div>
-      <button id="refreshModelsBtn" type="button" title="Fetch models from /v1/models">Load Models</button>
-      <select id="modelSelect" title="Select Model">
-        <option value="default">default</option>
-      </select>
-      <input id="customModelInput" type="text" placeholder="Custom model ID..." title="Override model name if needed" />
-      <button id="clearThreadBtn" type="button" title="Clear current thread messages">Clear Chat</button>
-    </div>
-  </header>
 
-  <div class="workspace">
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <button id="newChatBtn" class="primary" type="button">+ New Chat</button>
+<body class="bg-canvas text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+  <!-- App Shell -->
+  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Left Sidebar: Conversations & Quick Model/Connection Controls -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-surface border-r border-borderSubtle flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+      <!-- Brand Header -->
+      <div class="p-4 border-b border-borderSubtle flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <!-- Lightning / Unsloth Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-semibold tracking-tight text-white truncate">Unsloth Workbench</h1>
+            <p class="text-[11px] text-slate-400 truncate">OpenAI /v1 Client</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-surfaceHover" title="Close sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <div id="threadList" class="thread-list"></div>
-      <div class="sidebar-footer">
-        <span id="threadCountLabel">0 chats</span>
-        <button id="deleteAllThreadsBtn" type="button" title="Delete all saved chats">Wipe All</button>
+
+      <!-- New Chat CTA -->
+      <div class="p-3 border-b border-borderSubtle">
+        <button id="newChatBtn" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm shadow-emerald-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          New Conversation
+        </button>
+      </div>
+
+      <!-- Conversation History List -->
+      <div class="flex-1 overflow-y-auto p-2.5 space-y-1" id="sessionList">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Sidebar Footer Actions -->
+      <div class="p-3 border-t border-borderSubtle space-y-2 bg-surface/80">
+        <div class="flex items-center gap-2">
+          <button id="exportHistoryBtn" class="flex-1 py-2 px-2.5 rounded-lg bg-surfaceHover hover:bg-slate-800 border border-borderSubtle text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 transition" title="Export all conversations as JSON">
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export
+          </button>
+          <button id="clearAllHistoryBtn" class="py-2 px-2.5 rounded-lg bg-surfaceHover hover:bg-rose-950/60 border border-borderSubtle hover:border-rose-800/60 text-xs font-medium text-slate-300 hover:text-rose-300 flex items-center justify-center gap-1.5 transition" title="Clear all saved conversations">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear
+          </button>
+        </div>
+
+        <!-- Security / ngrok Disclaimer -->
+        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] leading-relaxed text-amber-200/90">
+          <span class="font-semibold text-amber-300">Note:</span> Embedding an API key in client-side code is convenient for local/personal testing over ngrok. Rotate or proxy keys before any public deployment.
+        </div>
       </div>
     </aside>
 
-    <div class="chat-column">
-      <main id="chatLog"></main>
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0 h-screen max-h-screen">
+      <!-- Top Workbench Bar -->
+      <header class="bg-surface/95 backdrop-blur border-b border-borderSubtle px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0 z-20">
+        <!-- Left: Mobile Menu + Connection Status -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-xl bg-surfaceHover border border-borderSubtle text-slate-200 hover:text-white" title="Open conversations">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
 
-      <div class="composer-wrap">
-        <div class="composer">
-          <div class="tools-bar">
-            <span class="tools-label">Tools:</span>
-            <div id="toolsChipsContainer" style="display:contents;"></div>
-            <button id="openAddToolBtn" class="add-tool-btn" type="button" title="Add a custom OpenAI-format function tool">+ Custom Tool</button>
+          <button id="openConnectionModalBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs transition max-w-full" title="Configure endpoint, API key, and headers">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+            <span id="statusText" class="font-medium text-slate-300 truncate">Ready</span>
+            <span class="hidden md:inline text-slate-500 font-mono truncate max-w-[190px]" id="headerBaseUrlDisplay"></span>
+          </button>
+        </div>
+
+        <!-- Center/Right: Model Selector, Load Models, Tools Drawer, Parameters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Model Selector Dropdown -->
+          <div class="flex items-center bg-canvas border border-borderSubtle rounded-xl overflow-hidden">
+            <select id="modelSelect" aria-label="Select Model" class="bg-transparent text-xs sm:text-sm text-slate-100 font-mono px-2.5 py-1.5 focus:outline-none max-w-[160px] sm:max-w-[230px] truncate">
+              <option value="">-- Select or type model --</option>
+            </select>
+            <button id="refreshModelsBtn" class="px-2.5 py-1.5 text-xs font-medium text-emerald-400 hover:bg-surfaceHover border-l border-borderSubtle flex items-center gap-1.5 transition" title="Fetch models from GET /v1/models">
+              <svg id="refreshModelsIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span class="hidden sm:inline">Load Models</span>
+            </button>
           </div>
 
-          <div id="stagedFiles" class="staged-files"></div>
+          <!-- Tools Toggle Button -->
+          <button id="toggleToolsDrawerBtn" class="px-3 py-1.5 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z" />
+            </svg>
+            <span>Tools</span>
+            <span id="activeToolsBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px]">0</span>
+          </button>
 
-          <div class="input-row">
-            <input id="fileInput" type="file" multiple accept="image/*,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.sql,.log,.yaml,.yml,.xml" hidden />
-            <button id="attachBtn" type="button" title="Attach files or images">📎 Attach</button>
-            <textarea id="promptInput" rows="1" placeholder="Ask for code, use enabled tools, or chat... (Enter to send, Shift+Enter for new line)"></textarea>
-            <button id="sendBtn" class="primary" type="button">Send</button>
-            <button id="stopBtn" type="button" disabled>Stop</button>
+          <!-- Prompt & Generation Settings Button -->
+          <button id="toggleParamsDrawerBtn" class="px-3 py-1.5 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="System prompt, temperature, streaming">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span class="hidden sm:inline">Params</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status / Toast Banner (Non-blocking feedback) -->
+      <div id="statusBanner" class="hidden px-4 py-2 text-xs border-b flex items-center justify-between gap-3 shrink-0">
+        <span id="statusBannerText" class="font-medium"></span>
+        <button id="dismissBannerBtn" class="text-current opacity-70 hover:opacity-100 font-semibold">✕</button>
+      </div>
+
+      <!-- Collapsible Parameters & System Prompt Strip -->
+      <section id="paramsPanel" class="hidden bg-surface border-b border-borderSubtle px-4 py-3.5 shrink-0">
+        <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-6">
+            <label for="systemPromptInput" class="block text-xs font-medium text-slate-300 mb-1.5">System Prompt</label>
+            <textarea id="systemPromptInput" rows="2" placeholder="You are a helpful AI assistant powered by Unsloth..." class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"></textarea>
           </div>
-
-          <div class="status">
-            <span id="statusText">Target URL: https://foe-percolate-babied.ngrok-free.dev/ — Enter an API key to connect.</span>
-            <div class="toggles">
-              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Automatically steer model to return clean code blocks when you ask for code">
-                <input id="codeModeToggle" type="checkbox" checked /> Smart Code Prompts
-              </label>
-              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                <input id="streamToggle" type="checkbox" checked /> Stream response
+          <div class="md:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label for="tempInput" class="block text-[11px] font-medium text-slate-400 mb-1">Temperature</label>
+              <input id="tempInput" type="number" step="0.05" min="0" max="2" value="0.7" class="w-full rounded-lg bg-canvas border border-borderSubtle px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="maxTokensInput" class="block text-[11px] font-medium text-slate-400 mb-1">Max Tokens</label>
+              <input id="maxTokensInput" type="number" step="64" min="16" max="32768" value="2048" class="w-full rounded-lg bg-canvas border border-borderSubtle px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="manualModelInput" class="block text-[11px] font-medium text-slate-400 mb-1">Manual Model ID</label>
+              <input id="manualModelInput" type="text" placeholder="unsloth/..." class="w-full rounded-lg bg-canvas border border-borderSubtle px-2.5 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex items-center h-[30px]">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-slate-200">
+                <input id="streamToggle" type="checkbox" checked class="rounded border-borderSubtle bg-canvas text-emerald-500 focus:ring-emerald-500" />
+                <span>SSE Stream</span>
               </label>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Tools & Model Loader Workbench Panel -->
+      <section id="toolsPanel" class="hidden bg-surface border-b border-borderSubtle px-4 py-4 shrink-0 max-h-[52vh] overflow-y-auto">
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Function Calling Tools &amp; Model Loader</h2>
+              <p class="text-xs text-slate-400">Toggle tools available to the model during chat completions. Built-in tools execute locally in your browser.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="openCustomToolModalBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-medium transition">
+                + Add Custom Tool
+              </button>
+              <button id="closeToolsPanelBtn" class="px-2.5 py-1.5 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs text-slate-400 hover:text-white">
+                Done
+              </button>
+            </div>
+          </div>
+
+          <!-- Tools Grid -->
+          <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Optional Model Load / Warmup Helper (for backends supporting custom load endpoints) -->
+          <div class="p-3.5 rounded-xl bg-canvas border border-borderSubtle">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="text-xs font-semibold text-slate-200">Unsloth / Backend Model Load Helper</h3>
+                <p class="text-[11px] text-slate-400">Most OpenAI servers auto-load models from <code class="text-emerald-400">/v1/models</code> on first chat request. Use this if your backend exposes a custom load endpoint (e.g., <code class="text-slate-300">/v1/models/load</code> or Ollama <code class="text-slate-300">/api/pull</code>).</p>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="customLoadPathInput" type="text" value="/v1/models/load" placeholder="/v1/models/load" class="sm:w-48 rounded-lg bg-surface border border-borderSubtle px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" />
+              <input id="loadModelNameInput" type="text" placeholder="Model identifier to load (e.g. unsloth/Llama-3.2-3B-Instruct)" class="flex-1 rounded-lg bg-surface border border-borderSubtle px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" />
+              <button id="triggerLoadModelBtn" class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-medium transition shrink-0">
+                Send Load Request
+              </button>
+            </div>
+            <pre id="loadModelResponseBox" class="hidden mt-2.5 p-2.5 rounded-lg bg-surface border border-borderSubtle text-[11px] font-mono text-slate-300 overflow-x-auto"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat Message Stream -->
+      <main id="chatContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5">
+        <div id="messagesList" class="max-w-4xl mx-auto space-y-5">
+          <!-- Messages rendered here -->
+        </div>
+      </main>
+
+      <!-- Chat Composer -->
+      <footer class="bg-surface/95 backdrop-blur border-t border-borderSubtle px-3 sm:px-6 py-3 shrink-0">
+        <div class="max-w-4xl mx-auto">
+          <form id="chatForm" class="flex items-end gap-2.5">
+            <div class="flex-1 bg-canvas border border-borderSubtle focus-within:border-emerald-500/70 rounded-2xl px-3.5 py-2.5 transition">
+              <textarea id="promptInput" rows="1" placeholder="Message your Unsloth model... (Enter to send, Shift+Enter for newline)" class="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none max-h-44 leading-relaxed"></textarea>
+              <div class="flex items-center justify-between pt-1.5 mt-1 border-t border-borderSubtle/60 text-[11px] text-slate-400">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="truncate">Model: <strong id="activeModelFooterLabel" class="font-mono text-emerald-400 font-medium">none</strong></span>
+                  <span class="hidden sm:inline truncate">Context: <strong id="contextCountLabel" class="font-mono text-slate-300">0 msgs</strong></span>
+                </div>
+                <span id="streamModeLabel" class="font-mono text-slate-400 shrink-0">stream: on</span>
+              </div>
+            </div>
+
+            <button id="sendBtn" type="submit" class="h-12 px-4 sm:px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition shrink-0 shadow-sm shadow-emerald-500/20">
+              <span>Send</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+
+            <button id="stopBtn" type="button" class="hidden h-12 px-4 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition shrink-0">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+              <span>Stop</span>
+            </button>
+          </form>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Connection Settings Modal -->
+  <div id="connectionModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white">Endpoint &amp; Connection Settings</h2>
+          <p class="text-xs text-slate-400">OpenAI-compatible Unsloth server configuration</p>
+        </div>
+        <button id="closeConnectionModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surfaceHover">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div>
+          <label for="baseUrlInput" class="block text-xs font-medium text-slate-300 mb-1.5">Base URL (`/v1`)</label>
+          <input id="baseUrlInput" type="url" class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" placeholder="https://foe-percolate-babied.ngrok-free.dev/v1" />
+        </div>
+
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-medium text-slate-300 mb-1.5">API Key (`Authorization: Bearer ...`)</label>
+          <div class="flex gap-2">
+            <input id="apiKeyInput" type="password" class="flex-1 rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" placeholder="sk-..." />
+            <button id="toggleApiKeyVisibilityBtn" type="button" class="px-3 py-2 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs text-slate-300">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-canvas border border-borderSubtle space-y-2.5">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-medium text-slate-200">Include <code class="text-emerald-400">ngrok-skip-browser-warning: true</code></div>
+              <div class="text-[11px] text-slate-400">Recommended when accessing free ngrok tunnels from browser fetch()</div>
+            </div>
+            <input id="ngrokSkipHeaderToggle" type="checkbox" checked class="rounded border-borderSubtle bg-surface text-emerald-500 focus:ring-emerald-500" />
+          </label>
+        </div>
+
+        <div>
+          <label for="customHeadersInput" class="block text-xs font-medium text-slate-300 mb-1.5">Optional Custom Headers (JSON object)</label>
+          <textarea id="customHeadersInput" rows="3" placeholder='{"X-Custom-Header": "value"}' class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200/90 leading-relaxed">
+          <strong class="text-amber-300">Security Notice:</strong> This API key is stored in browser <code class="font-mono">localStorage</code> for convenient local/ngrok development. Rotate the key and route requests through a backend proxy if deploying publicly.
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-borderSubtle bg-canvas/60 flex items-center justify-between gap-2">
+        <button id="resetConnectionDefaultsBtn" type="button" class="px-3 py-2 rounded-xl bg-surfaceHover hover:bg-slate-800 border border-borderSubtle text-xs font-medium text-slate-300 transition">
+          Reset Defaults
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="testConnectionBtn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-xs font-semibold text-sky-200 transition">
+            Test `/v1/models`
+          </button>
+          <button id="saveConnectionBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 transition">
+            Save
+          </button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="customToolModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="customToolTitle">
-    <div class="modal">
-      <h3 id="customToolTitle">Add Custom Function Tool (OpenAI Schema)</h3>
-      <p>Define a JSON tool object with <code>type: "function"</code> and <code>function: { name, description, parameters }</code>.</p>
-      <textarea id="customToolJsonInput">{
-  "type": "function",
-  "function": {
-    "name": "reverse_text",
-    "description": "Reverses a given input string.",
-    "parameters": {
-      "type": "object",
-      "properties": {
-        "text": {
-          "type": "string",
-          "description": "Text to reverse"
-        }
-      },
-      "required": ["text"]
+  <!-- Custom Tool Builder Modal -->
+  <div id="customToolModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white">Add Custom / Mock Tool</h2>
+          <p class="text-xs text-slate-400">Define an OpenAI function schema and simulated output</p>
+        </div>
+        <button id="closeCustomToolModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surfaceHover">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+        <div>
+          <label for="customToolName" class="block text-xs font-medium text-slate-300 mb-1">Function Name (snake_case)</label>
+          <input id="customToolName" type="text" placeholder="get_gpu_status" class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="customToolDesc" class="block text-xs font-medium text-slate-300 mb-1">Description (helps model decide when to call)</label>
+          <input id="customToolDesc" type="text" placeholder="Returns current GPU VRAM usage and temperature for the Unsloth worker." class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="customToolSchema" class="block text-xs font-medium text-slate-300 mb-1">Parameters JSON Schema</label>
+          <textarea id="customToolSchema" rows="5" class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500">{
+  "type": "object",
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "description": "GPU index, e.g. cuda:0"
     }
-  }
+  },
+  "required": []
 }</textarea>
-      <div class="modal-actions">
-        <button id="cancelToolBtn" type="button">Cancel</button>
-        <button id="saveToolBtn" class="primary" type="button">Save & Enable Tool</button>
+        </div>
+
+        <div>
+          <label for="customToolMockResult" class="block text-xs font-medium text-slate-300 mb-1">Mock / Simulated Tool Output (returned to model)</label>
+          <textarea id="customToolMockResult" rows="2" class="w-full rounded-xl bg-canvas border border-borderSubtle px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500">{"device": "cuda:0", "vram_used_gb": 11.4, "vram_total_gb": 24.0, "temp_c": 61}</textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-borderSubtle bg-canvas/60 flex justify-end gap-2">
+        <button id="cancelCustomToolBtn" type="button" class="px-3.5 py-2 rounded-xl bg-surfaceHover hover:bg-slate-800 border border-borderSubtle text-xs font-medium text-slate-300">
+          Cancel
+        </button>
+        <button id="saveCustomToolBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950">
+          Save Tool
+        </button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_NGROK_URL = "https://foe-percolate-babied.ngrok-free.dev/";
-    const SETTINGS_KEY = "unsloth_chat_settings_v6";
-    const THREADS_KEY = "unsloth_chat_threads_v6";
-    const TOOLS_KEY = "unsloth_chat_tools_v6";
+    /**
+     * =========================================================================
+     * Unsloth OpenAI Workbench - Single-File Client Application
+     * =========================================================================
+     * Features:
+     * 1. Pre-configured OpenAI /v1 client for https://foe-percolate-babied.ngrok-free.dev/v1
+     *    with ngrok-skip-browser-warning header support and custom headers.
+     * 2. Model discovery via GET /v1/models, manual model override, and optional
+     *    custom backend load helper.
+     * 3. Persistent localStorage multi-session conversation history supporting
+     *    system, user, assistant, and tool messages.
+     * 4. Built-in tools (calculator, world_clock, json_formatter) + user-defined
+     *    mock tools with automatic tool_call execution and follow-up completion.
+     * 5. SSE streaming with non-streaming fallback, abort/stop control, markdown
+     *    rendering, and copyable code blocks.
+     * =========================================================================
+     */
 
-    const CODE_INTENT_REGEX = /\b(code|coding|program|programming|script|function|class|component|api|endpoint|sql|query|regex|html|css|javascript|typescript|python|rust|golang|go\b|c\+\+|java|bash|shell|dockerfile|json|yaml|algorithm|snippet|implement|write\s+(a|an|me|some)|fix\s+(this|my)|debug|refactor)\b/i;
-
-    const BUILTIN_TOOLS = [
-      {
-        id: "builtin_calculate",
-        label: "Calculator",
-        enabled: true,
-        builtin: true,
-        schema: {
-          type: "function",
-          function: {
-            name: "calculate",
-            description: "Evaluate a basic mathematical expression safely.",
-            parameters: {
-              type: "object",
-              properties: {
-                expression: {
-                  type: "string",
-                  description: "Math expression such as '(123 * 456) + 78' or 'Math.sqrt(144)'"
-                }
-              },
-              required: ["expression"]
-            }
-          }
-        }
-      },
-      {
-        id: "builtin_get_current_time",
-        label: "Current Time",
-        enabled: false,
-        builtin: true,
-        schema: {
-          type: "function",
-          function: {
-            name: "get_current_time",
-            description: "Get the current date, time, and time zone.",
-            parameters: {
-              type: "object",
-              properties: {},
-              required: []
-            }
-          }
-        }
-      },
-      {
-        id: "builtin_format_json",
-        label: "JSON Formatter",
-        enabled: false,
-        builtin: true,
-        schema: {
-          type: "function",
-          function: {
-            name: "format_json",
-            description: "Validate and pretty-print a JSON string.",
-            parameters: {
-              type: "object",
-              properties: {
-                json_string: {
-                  type: "string",
-                  description: "Raw JSON text to format"
-                }
-              },
-              required: ["json_string"]
-            }
-          }
-        }
-      }
-    ];
-
-    const els = {
-      toggleSidebarBtn: document.getElementById("toggleSidebarBtn"),
-      sidebar: document.getElementById("sidebar"),
-      keyBadge: document.getElementById("keyBadge"),
-      newChatBtn: document.getElementById("newChatBtn"),
-      threadList: document.getElementById("threadList"),
-      threadCountLabel: document.getElementById("threadCountLabel"),
-      deleteAllThreadsBtn: document.getElementById("deleteAllThreadsBtn"),
-      baseUrlInput: document.getElementById("baseUrlInput"),
-      apiKeyInput: document.getElementById("apiKeyInput"),
-      toggleKeyVisBtn: document.getElementById("toggleKeyVisBtn"),
-      refreshModelsBtn: document.getElementById("refreshModelsBtn"),
-      modelSelect: document.getElementById("modelSelect"),
-      customModelInput: document.getElementById("customModelInput"),
-      clearThreadBtn: document.getElementById("clearThreadBtn"),
-      chatLog: document.getElementById("chatLog"),
-      toolsChipsContainer: document.getElementById("toolsChipsContainer"),
-      openAddToolBtn: document.getElementById("openAddToolBtn"),
-      stagedFiles: document.getElementById("stagedFiles"),
-      fileInput: document.getElementById("fileInput"),
-      attachBtn: document.getElementById("attachBtn"),
-      promptInput: document.getElementById("promptInput"),
-      sendBtn: document.getElementById("sendBtn"),
-      stopBtn: document.getElementById("stopBtn"),
-      statusText: document.getElementById("statusText"),
-      codeModeToggle: document.getElementById("codeModeToggle"),
-      streamToggle: document.getElementById("streamToggle"),
-      customToolModal: document.getElementById("customToolModal"),
-      customToolJsonInput: document.getElementById("customToolJsonInput"),
-      cancelToolBtn: document.getElementById("cancelToolBtn"),
-      saveToolBtn: document.getElementById("saveToolBtn"),
+    const STORAGE_KEYS = {
+      CONNECTION: 'unsloth_wb_connection_v1',
+      SESSIONS: 'unsloth_wb_sessions_v1',
+      ACTIVE_SESSION: 'unsloth_wb_active_session_v1',
+      MODELS: 'unsloth_wb_models_v1',
+      CUSTOM_TOOLS: 'unsloth_wb_custom_tools_v1',
     };
 
-    let threads = [];
-    let activeThreadId = null;
-    let toolsConfig = [];
-    let stagedAttachments = [];
-    let abortController = null;
+    const DEFAULT_CONNECTION = {
+      baseUrl: 'https://foe-percolate-babied.ngrok-free.dev/v1',
+      apiKey: 'sk-unsloth-b728e2f6470813c6591f8e8ea448bcff',
+      ngrokSkipWarning: true,
+      customHeadersJson: '{}',
+      selectedModel: '',
+      manualModel: '',
+      systemPrompt: 'You are a helpful, precise AI assistant running on Unsloth. Use available tools when helpful.',
+      temperature: 0.7,
+      maxTokens: 2048,
+      stream: true,
+    };
 
-    function uid() {
-      return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }  function createThread(title = "New Chat") { return { id: uid(), title, updatedAt: Date.now(), messages: [], }; }  function getActiveThread() { return threads.find(t => t.id === activeThreadId) \vert{}\vert{} null; }  function loadToolsConfig() { try { const saved = JSON.parse(localStorage.getItem(TOOLS_KEY) \vert{}\vert{} "null"); if (Array.isArray(saved) && saved.length > 0) { toolsConfig = saved; return; } } catch (_) {} toolsConfig = structuredClone(BUILTIN_TOOLS); saveToolsConfig(); }  function saveToolsConfig() { try { localStorage.setItem(TOOLS_KEY, JSON.stringify(toolsConfig)); } catch (_) {} }  function getEnabledToolsPayload() { return toolsConfig .filter(t => t.enabled && t.schema?.function?.name) .map(t => t.schema); }  function renderToolChips() { els.toolsChipsContainer.innerHTML = ""; toolsConfig.forEach(tool => { const chip = document.createElement("label"); chip.className = `tool-chip ${tool.enabled ? "active" : ""}`;
-        chip.title = tool.schema?.function?.description || tool.label;
-
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = Boolean(tool.enabled);
-        cb.onchange = () => {
-          tool.enabled = cb.checked;
-          saveToolsConfig();
-          renderToolChips();
-        };
-
-        const text = document.createElement("span");
-        text.textContent = tool.label || tool.schema?.function?.name;
-
-        chip.append(cb, text);
-
-        if (!tool.builtin) {
-          const del = document.createElement("button");
-          del.type = "button";
-          del.className = "remove-custom";
-          del.textContent = "×";
-          del.title = "Remove custom tool";
-          del.onclick = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toolsConfig = toolsConfig.filter(item => item.id !== tool.id);
-            saveToolsConfig();
-            renderToolChips();
-          };
-          chip.appendChild(del);
-        }
-
-        els.toolsChipsContainer.appendChild(chip);
-      });
-    }
-
-    function safeEvalMath(expr) {
-      const cleaned = String(expr || "").trim();
-      if (!cleaned) throw new Error("Empty math expression");
-      if (!/^[0-9+\-*/().%\s,Matha-zA-Z_]+$/.test(cleaned)) {
-        throw new Error("Disallowed characters in expression");
-      }
-      const forbidden = /\b(window|document|globalThis|eval|Function|fetch|localStorage|import|require|process)\b/;
-      if (forbidden.test(cleaned)) {
-        throw new Error("Disallowed identifier in expression");
-      }
-      const fn = new Function(`"use strict"; return (${cleaned});`); const result = fn(); if (typeof result !== "number" \vert{}\vert{} !Number.isFinite(result)) { throw new Error("Expression did not evaluate to a finite number"); } return String(result); }  function executeClientTool(name, argsObj) { if (name === "calculate") { return safeEvalMath(argsObj.expression); } if (name === "get_current_time") { const now = new Date(); return JSON.stringify({ iso: now.toISOString(), local: now.toLocaleString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone \vert{}\vert{} "local" }); } if (name === "format_json") { const parsed = JSON.parse(argsObj.json_string ?? "{}"); return JSON.stringify(parsed, null, 2); } if (name === "reverse_text") { return Array.from(String(argsObj.text ?? "")).reverse().join(""); } return JSON.stringify({ status: "executed_mock", tool: name, arguments: argsObj, note: "Custom tool executed on client; provide concrete logic in executeClientTool() if needed." }); }  function getApiKey() { return els.apiKeyInput.value.trim(); }  function syncKeyIndicator() { const hasKey = Boolean(getApiKey()); els.keyBadge.textContent = hasKey ? "Key Set" : "Key Required"; els.keyBadge.className = `key-badge ${hasKey ? "present" : "missing"}`;
-      els.apiKeyInput.classList.toggle("needs-key", !hasKey);
-    }
-
-    function requireApiKey() {
-      const key = getApiKey();
-      syncKeyIndicator();
-      if (!key) {
-        els.apiKeyInput.focus();
-        throw new Error("API key is required. Enter your Bearer API key in the header.");
-      }
-      return key;
-    }
-
-    function loadSettings() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-        els.baseUrlInput.value = saved.baseUrl || DEFAULT_NGROK_URL;
-        els.apiKeyInput.value = saved.apiKey || "";
-        els.customModelInput.value = saved.customModel || "";
-        els.codeModeToggle.checked = saved.codeMode !== undefined ? saved.codeMode : true;
-        els.streamToggle.checked = saved.stream !== undefined ? saved.stream : true;
-        if (saved.model) {
-          ensureModelOption(saved.model);
-          els.modelSelect.value = saved.model;
-        }
-        if (saved.sidebarCollapsed) {
-          els.sidebar.classList.add("collapsed");
-        }
-      } catch (_) {
-        els.baseUrlInput.value = DEFAULT_NGROK_URL;
-      }
-      syncKeyIndicator();
-    }
-
-    function saveSettings() {
-      syncKeyIndicator();
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-          baseUrl: els.baseUrlInput.value.trim() || DEFAULT_NGROK_URL,
-          apiKey: els.apiKeyInput.value,
-          model: els.modelSelect.value,
-          customModel: els.customModelInput.value.trim(),
-          codeMode: els.codeModeToggle.checked,
-          stream: els.streamToggle.checked,
-          sidebarCollapsed: els.sidebar.classList.contains("collapsed"),
-        }));
-      } catch (_) {}
-    }
-
-    function saveThreads() {
-      try {
-        const serializable = threads.map(t => ({
-          id: t.id,
-          title: t.title,
-          updatedAt: t.updatedAt,
-          messages: t.messages.map(m => ({
-            role: m.role,
-            content: typeof m.content === "string"
-              ? m.content
-              : Array.isArray(m.content)
-                ? m.content.filter(part => part.type === "text")
-                : m.content,
-            tool_calls: m.tool_calls,
-            tool_call_id: m.tool_call_id,
-            name: m.name,
-            displayText: m.displayText,
-            attachmentsMeta: (m.attachmentsMeta || []).map(a => ({
-              name: a.name,
-              mime: a.mime,
-              isImage: a.isImage,
-              textContent: a.textContent,
-            })),
-            modelLabel: m.modelLabel,
-            time: m.time,
-          })),
-        }));
-        localStorage.setItem(THREADS_KEY, JSON.stringify({
-          activeThreadId,
-          threads: serializable,
-        }));
-      } catch (err) {
-        setStatus(`Storage warning: ${err.message}`, true); } }  function loadThreads() { try { const raw = JSON.parse(localStorage.getItem(THREADS_KEY) \vert{}\vert{} "null"); if (raw && Array.isArray(raw.threads) && raw.threads.length > 0) { threads = raw.threads; activeThreadId = threads.some(t => t.id === raw.activeThreadId) ? raw.activeThreadId : threads[0].id; return; } } catch (_) {} const initial = createThread("New Chat"); threads = [initial]; activeThreadId = initial.id; saveThreads(); }  function renderThreadList() { els.threadList.innerHTML = ""; const sorted = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);  sorted.forEach(thread => { const item = document.createElement("div"); item.className = `thread-item ${thread.id === activeThreadId ? "active" : ""}`;
-        item.onclick = () => selectThread(thread.id);
-
-        const titleEl = document.createElement("span");
-        titleEl.className = "thread-title";
-        titleEl.textContent = thread.title || "Untitled Chat";
-        titleEl.title = thread.title || "Untitled Chat";
-
-        const actions = document.createElement("div");
-        actions.className = "thread-actions";
-
-        const renameBtn = document.createElement("button");
-        renameBtn.type = "button";
-        renameBtn.title = "Rename chat";
-        renameBtn.textContent = "✎";
-        renameBtn.onclick = (e) => {
-          e.stopPropagation();
-          const nextTitle = prompt("Rename chat thread:", thread.title);
-          if (nextTitle !== null && nextTitle.trim()) {
-            thread.title = nextTitle.trim();
-            thread.updatedAt = Date.now();
-            saveThreads();
-            renderThreadList();
+    // Built-in client-side tools
+    const BUILTIN_TOOLS = [
+      {
+        id: 'builtin_calculator',
+        name: 'calculator',
+        builtin: true,
+        enabled: true,
+        description: 'Evaluates arithmetic and common math expressions (supports +, -, *, /, **, parentheses, and Math functions like sqrt, sin, cos, log, pow, abs, floor, ceil, round, PI, E).',
+        parameters: {
+          type: 'object',
+          properties: {
+            expression: {
+              type: 'string',
+              description: 'Mathematical expression to evaluate, e.g. "(145 * 8) / 3 + Math.sqrt(64)"',
+            },
+          },
+          required: ['expression'],
+        },
+        execute: (args) => {
+          const rawExpr = String(args?.expression ?? '').trim();
+          if (!rawExpr) {
+            return { error: 'No expression provided.' };
           }
-        };
+          // Sanitize to allow digits, basic operators, math helpers, and whitespace
+          const normalized = rawExpr
+            .replace(/\^/g, '**')
+            .replace(/\bpi\b/gi, 'Math.PI')
+            .replace(/\be\b/g, 'Math.E')
+            .replace(/\b(sqrt|sin|cos|tan|asin|acos|atan|log|log10|exp|abs|floor|ceil|round|min|max|pow)\s*\(/gi, (_, fn) => `Math.${fn.toLowerCase()}(`);
 
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "delete-btn";
-        delBtn.title = "Delete chat";
-        delBtn.textContent = "🗑";
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          deleteThread(thread.id);
-        };
+          if (!/^[0-9+\-*/%().,\sMathPIsqrtincoaglxbefdhrw]+$/i.test(normalized) || /[;={}[\]`$"'\\]/.test(normalized)) {
+            return { error: `Expression contains unsupported characters or syntax: "${rawExpr}"` };
+          }
 
-        actions.append(renameBtn, delBtn);
-        item.append(titleEl, actions);
-        els.threadList.appendChild(item);
-      });
-
-      els.threadCountLabel.textContent = `${threads.length}${threads.length === 1 ? "chat" : "chats"}`;
-    }
-
-    function selectThread(threadId) {
-      if (abortController) abortController.abort();
-      activeThreadId = threadId;
-      saveThreads();
-      renderThreadList();
-      renderActiveChatLog();
-    }
-
-    function createNewThread() {
-      if (abortController) abortController.abort();
-      const next = createThread("New Chat");
-      threads.unshift(next);
-      activeThreadId = next.id;
-      saveThreads();
-      renderThreadList();
-      renderActiveChatLog();
-      els.promptInput.focus();
-    }
-
-    function deleteThread(threadId) {
-      threads = threads.filter(t => t.id !== threadId);
-      if (threads.length === 0) {
-        const fresh = createThread("New Chat");
-        threads = [fresh];
-        activeThreadId = fresh.id;
-      } else if (activeThreadId === threadId) {
-        activeThreadId = threads.sort((a, b) => b.updatedAt - a.updatedAt)[0].id;
-      }
-      saveThreads();
-      renderThreadList();
-      renderActiveChatLog();
-    }
-
-    function deleteAllThreads() {
-      if (!confirm("Delete all saved chat threads?")) return;
-      if (abortController) abortController.abort();
-      const fresh = createThread("New Chat");
-      threads = [fresh];
-      activeThreadId = fresh.id;
-      saveThreads();
-      renderThreadList();
-      renderActiveChatLog();
-      setStatus("All chats cleared.");
-    }
-
-    function renderInlineText(container, text) {
-      const parts = text.split(/(`[^`\n]+`)/g);
-      parts.forEach(part => {
-        if (!part) return;
-        if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-          const codeEl = document.createElement("code");
-          codeEl.className = "inline-code";
-          codeEl.textContent = part.slice(1, -1);
-          container.appendChild(codeEl);
-        } else {
-          const span = document.createElement("span");
-          span.className = "prose-chunk";
-          span.textContent = part;
-          container.appendChild(span);
-        }
-      });
-    }
-
-    function renderRichContent(targetEl, rawText) {
-      targetEl.innerHTML = "";
-      const text = rawText ?? "";
-      const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)(?:```|$)/g;
-      let lastIndex = 0;
-      let match;
-
-      while ((match = fenceRegex.exec(text)) !== null) {
-        if (match.index > lastIndex) {
-          renderInlineText(targetEl, text.slice(lastIndex, match.index));
-        }
-
-        const lang = (match[1] || "code").trim();
-        const codeBody = (match[2] || "").replace(/\n$/, "");
-
-        const block = document.createElement("div");
-        block.className = "code-block";
-
-        const header = document.createElement("div");
-        header.className = "code-header";
-
-        const langLabel = document.createElement("span");
-        langLabel.textContent = lang;
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "copy-code-btn";
-        copyBtn.textContent = "Copy";
-        copyBtn.onclick = async () => {
           try {
-            await navigator.clipboard.writeText(codeBody);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
-          } catch (_) {
-            copyBtn.textContent = "Failed";
+            // eslint-disable-next-line no-new-func
+            const fn = new Function(`"use strict"; return (${normalized});`);
+            const result = fn();
+            if (typeof result !== 'number' || !Number.isFinite(result)) {
+              return { expression: rawExpr, error: 'Result is not a finite number.' };
+            }
+            return { expression: rawExpr, result };
+          } catch (err) {
+            return { expression: rawExpr, error: `Evaluation failed: ${err.message}` };
           }
-        };
+        },
+      },
+      {
+        id: 'builtin_world_clock',
+        name: 'get_current_time',
+        builtin: true,
+        enabled: true,
+        description: 'Returns the current date, time, day of week, and ISO timestamp for a given IANA timezone (defaults to local/UTC).',
+        parameters: {
+          type: 'object',
+          properties: {
+            timeZone: {
+              type: 'string',
+              description: 'Optional IANA timezone name such as "America/Santiago", "America/New_York", "Europe/London", or "UTC".',
+            },
+          },
+          required: [],
+        },
+        execute: (args) => {
+          const now = new Date();
+          const tz = args?.timeZone && String(args.timeZone).trim()
+            ? String(args.timeZone).trim()
+            : Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+          try {
+            const formatted = new Intl.DateTimeFormat('en-US', {
+              timeZone: tz,
+              dateStyle: 'full',
+              timeStyle: 'long',
+            }).format(now);
+            return {
+              timeZone: tz,
+              formatted,
+              iso: now.toISOString(),
+              unix_ms: now.getTime(),
+            };
+          } catch {
+            return {
+              timeZone: 'UTC',
+              warning: `Invalid timezone "${tz}", returned UTC instead.`,
+              formatted: now.toUTCString(),
+              iso: now.toISOString(),
+            };
+          }
+        },
+      },
+      {
+        id: 'builtin_json_formatter',
+        name: 'format_json',
+        builtin: true,
+        enabled: false,
+        description: 'Validates and pretty-prints or minifies a JSON string, returning key count and formatted output.',
+        parameters: {
+          type: 'object',
+          properties: {
+            json_string: {
+              type: 'string',
+              description: 'Raw JSON string to validate and format.',
+            },
+            indent: {
+              type: 'integer',
+              description: 'Indentation spaces (default 2, use 0 to minify).',
+            },
+          },
+          required: ['json_string'],
+        },
+        execute: (args) => {
+          const raw = String(args?.json_string ?? '');
+          const indent = Number.isInteger(args?.indent) ? Math.max(0, Math.min(8, args.indent)) : 2;
+          try {
+            const parsed = JSON.parse(raw);
+            const formatted = JSON.stringify(parsed, null, indent);
+            return {
+              valid: true,
+              type: Array.isArray(parsed) ? 'array' : typeof parsed,
+              formatted,
+            };
+          } catch (err) {
+            return {
+              valid: false,
+              error: err.message,
+            };
+          }
+        },
+      },
+    ];
 
-        header.append(langLabel, copyBtn);
+    // Application State
+    const state = {
+      connection: loadConnection(),
+      models: loadStoredModels(),
+      customTools: loadCustomTools(),
+      builtinEnabledMap: {
+        builtin_calculator: true,
+        builtin_world_clock: true,
+        builtin_json_formatter: false,
+      },
+      sessions: loadSessions(),
+      activeSessionId: null,
+      isGenerating: false,
+      abortController: null,
+    };
 
-        const pre = document.createElement("pre");
-        const code = document.createElement("code");
-        code.textContent = codeBody;
-        pre.appendChild(code);
-
-        block.append(header, pre);
-        targetEl.appendChild(block);
-
-        lastIndex = fenceRegex.lastIndex;
-      }
-
-      if (lastIndex < text.length) {
-        renderInlineText(targetEl, text.slice(lastIndex));
-      }
+    // Initialize active session
+    if (!state.sessions.length) {
+      const initial = createNewSessionObject('New Unsloth Chat');
+      state.sessions.push(initial);
+      state.activeSessionId = initial.id;
+      saveSessions();
+    } else {
+      const savedId = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+      state.activeSessionId = state.sessions.some((s) => s.id === savedId)
+        ? savedId
+        : state.sessions[0].id;
     }
 
-    function buildMessageElement(msg) {
-      if (msg.role === "tool") {
-        const box = document.createElement("div");
-        box.className = "message tool-trace";
-        const title = document.createElement("div");
-        title.className = "tool-trace-title";
-        title.textContent = `🛠 Tool Result: ${msg.name || msg.tool_call_id || "tool"}`;
-        const pre = document.createElement("pre");
-        pre.textContent = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content, null, 2);
-        box.append(title, pre);
-        return { box, body: pre };
-      }
-
-      const box = document.createElement("div");
-      box.className = `message ${msg.role}`;
-
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      const who = msg.role === "user" ? "You" : (msg.modelLabel || "Assistant");
-      meta.innerHTML = `<span>${who}</span><span>${msg.time || ""}</span>`;
-      box.appendChild(meta);
-
-      const body = document.createElement("div");
-      const contentStr = msg.displayText ?? (typeof msg.content === "string" ? msg.content : "");
-      if (msg.role === "assistant") {
-        renderRichContent(body, contentStr);
-      } else {
-        body.textContent = contentStr;
-      }
-      box.appendChild(body);
-
-      const atts = msg.attachmentsMeta || [];
-      if (atts.length > 0) {
-        const attWrap = document.createElement("div");
-        attWrap.className = "msg-attachments";
-        atts.forEach(att => {
-          if (att.isImage && att.dataUrl) {
-            const img = document.createElement("img");
-            img.src = att.dataUrl;
-            img.alt = att.name;
-            attWrap.appendChild(img);
-          } else {
-            const fChip = document.createElement("span");
-            fChip.className = "file-chip";
-            fChip.textContent = att.isImage ? `🖼️ ${att.name} (session image)` : `📄 ${att.name}`;
-            attWrap.appendChild(fChip);
-          }
-        });
-        box.appendChild(attWrap);
-      }
-
-      return { box, body };
-    }
-
-    function renderActiveChatLog() {
-      els.chatLog.innerHTML = "";
-      const thread = getActiveThread();
-      if (!thread || thread.messages.length === 0) {
-        const note = document.createElement("div");
-        note.className = "message system-note";
-        note.innerHTML = `Connected to <code>https://foe-percolate-babied.ngrok-free.dev/</code>. Enter your <strong>API Key</strong>, toggle tools on/off, attach files/images, and ask for code or chat.`;
-        els.chatLog.appendChild(note);
-        return;
-      }
-
-      thread.messages.forEach(msg => {
-        const { box } = buildMessageElement(msg);
-        els.chatLog.appendChild(box);
+    // Configure Marked.js safely
+    if (window.marked) {
+      marked.setOptions({
+        gfm: true,
+        breaks: true,
       });
-      els.chatLog.scrollTop = els.chatLog.scrollHeight;
     }
 
-    function ensureModelOption(modelId) {
-      if (!modelId) return;
-      const exists = Array.from(els.modelSelect.options).some(o => o.value === modelId);
-      if (!exists) {
-        const opt = document.createElement("option");
-        opt.value = modelId;
-        opt.textContent = modelId;
-        els.modelSelect.appendChild(opt);
+    // DOM References
+    const el = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      openSidebarBtn: document.getElementById('openSidebarBtn'),
+      closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+      newChatBtn: document.getElementById('newChatBtn'),
+      sessionList: document.getElementById('sessionList'),
+      exportHistoryBtn: document.getElementById('exportHistoryBtn'),
+      clearAllHistoryBtn: document.getElementById('clearAllHistoryBtn'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      headerBaseUrlDisplay: document.getElementById('headerBaseUrlDisplay'),
+      openConnectionModalBtn: document.getElementById('openConnectionModalBtn'),
+      connectionModal: document.getElementById('connectionModal'),
+      closeConnectionModalBtn: document.getElementById('closeConnectionModalBtn'),
+      baseUrlInput: document.getElementById('baseUrlInput'),
+      apiKeyInput: document.getElementById('apiKeyInput'),
+      toggleApiKeyVisibilityBtn: document.getElementById('toggleApiKeyVisibilityBtn'),
+      ngrokSkipHeaderToggle: document.getElementById('ngrokSkipHeaderToggle'),
+      customHeadersInput: document.getElementById('customHeadersInput'),
+      resetConnectionDefaultsBtn: document.getElementById('resetConnectionDefaultsBtn'),
+      testConnectionBtn: document.getElementById('testConnectionBtn'),
+      saveConnectionBtn: document.getElementById('saveConnectionBtn'),
+      modelSelect: document.getElementById('modelSelect'),
+      refreshModelsBtn: document.getElementById('refreshModelsBtn'),
+      refreshModelsIcon: document.getElementById('refreshModelsIcon'),
+      toggleToolsDrawerBtn: document.getElementById('toggleToolsDrawerBtn'),
+      activeToolsBadge: document.getElementById('activeToolsBadge'),
+      toolsPanel: document.getElementById('toolsPanel'),
+      closeToolsPanelBtn: document.getElementById('closeToolsPanelBtn'),
+      toolsGrid: document.getElementById('toolsGrid'),
+      openCustomToolModalBtn: document.getElementById('openCustomToolModalBtn'),
+      customToolModal: document.getElementById('customToolModal'),
+      closeCustomToolModalBtn: document.getElementById('closeCustomToolModalBtn'),
+      cancelCustomToolBtn: document.getElementById('cancelCustomToolBtn'),
+      saveCustomToolBtn: document.getElementById('saveCustomToolBtn'),
+      customToolName: document.getElementById('customToolName'),
+      customToolDesc: document.getElementById('customToolDesc'),
+      customToolSchema: document.getElementById('customToolSchema'),
+      customToolMockResult: document.getElementById('customToolMockResult'),
+      customLoadPathInput: document.getElementById('customLoadPathInput'),
+      loadModelNameInput: document.getElementById('loadModelNameInput'),
+      triggerLoadModelBtn: document.getElementById('triggerLoadModelBtn'),
+      loadModelResponseBox: document.getElementById('loadModelResponseBox'),
+      toggleParamsDrawerBtn: document.getElementById('toggleParamsDrawerBtn'),
+      paramsPanel: document.getElementById('paramsPanel'),
+      systemPromptInput: document.getElementById('systemPromptInput'),
+      tempInput: document.getElementById('tempInput'),
+      maxTokensInput: document.getElementById('maxTokensInput'),
+      manualModelInput: document.getElementById('manualModelInput'),
+      streamToggle: document.getElementById('streamToggle'),
+      statusBanner: document.getElementById('statusBanner'),
+      statusBannerText: document.getElementById('statusBannerText'),
+      dismissBannerBtn: document.getElementById('dismissBannerBtn'),
+      chatContainer: document.getElementById('chatContainer'),
+      messagesList: document.getElementById('messagesList'),
+      chatForm: document.getElementById('chatForm'),
+      promptInput: document.getElementById('promptInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      activeModelFooterLabel: document.getElementById('activeModelFooterLabel'),
+      contextCountLabel: document.getElementById('contextCountLabel'),
+      streamModeLabel: document.getElementById('streamModeLabel'),
+    };
+
+    // Storage helpers with safe try/catch
+    function loadConnection() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.CONNECTION);
+        if (!raw) return { ...DEFAULT_CONNECTION };
+        return { ...DEFAULT_CONNECTION, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_CONNECTION };
       }
     }
 
-    function getActiveModel() {
-      const custom = els.customModelInput.value.trim();
-      return custom || els.modelSelect.value || "default";
-    }
-
-    function getNormalizedBaseUrl() {
-      let raw = (els.baseUrlInput.value.trim() || DEFAULT_NGROK_URL).replace(/\/+$/, "");
-      if (raw.endsWith("/v1")) {
-        raw = raw.slice(0, -3);
+    function saveConnection() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CONNECTION, JSON.stringify(state.connection));
+      } catch (err) {
+        showBanner('error', `Could not save settings: ${err.message}`);
       }
-      return raw;
     }
 
-    function getHeaders() {
-      const key = requireApiKey();
+    function loadStoredModels() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.MODELS);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveStoredModels(models) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.MODELS, JSON.stringify(models));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    function loadCustomTools() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_TOOLS);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomTools() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_TOOLS, JSON.stringify(state.customTools));
+      } catch (err) {
+        showBanner('error', `Could not save custom tools: ${err.message}`);
+      }
+    }
+
+    function createNewSessionObject(title = 'New Conversation') {
       return {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${key}`,
-        "ngrok-skip-browser-warning": "true",
+        id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        updatedAt: Date.now(),
+        messages: [],
       };
     }
 
-    function setStatus(msg, isError = false) {
-      els.statusText.textContent = msg;
-      els.statusText.className = isError ? "error-text" : "";
+    function loadSessions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
     }
 
-    async function fetchModels() {
-      saveSettings();
-      let base, headers;
+    function saveSessions() {
       try {
-        base = getNormalizedBaseUrl();
-        headers = getHeaders();
+        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || '');
       } catch (err) {
-        setStatus(err.message, true);
+        showBanner('error', `Failed to save history to localStorage: ${err.message}`);
+      }
+    }
+
+    function getActiveSession() {
+      let session = state.sessions.find((s) => s.id === state.activeSessionId);
+      if (!session) {
+        session = createNewSessionObject('New Conversation');
+        state.sessions.unshift(session);
+        state.activeSessionId = session.id;
+        saveSessions();
+      }
+      return session;
+    }
+
+    // Banner notifications (replaces alert())
+    function showBanner(type, message) {
+      const styles = {
+        info: 'bg-sky-500/15 border-sky-500/30 text-sky-200',
+        success: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200',
+        warning: 'bg-amber-500/15 border-amber-500/30 text-amber-200',
+        error: 'bg-rose-500/15 border-rose-500/30 text-rose-200',
+      };
+      el.statusBanner.className = `px-4 py-2 text-xs border-b flex items-center justify-between gap-3 shrink-0 ${styles[type] || styles.info}`;
+      el.statusBannerText.textContent = message;
+      el.statusBanner.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      el.statusBanner.classList.add('hidden');
+    }
+
+    function setConnectionStatus(status, label) {
+      const dotClasses = {
+        idle: 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0',
+        connecting: 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0',
+        connected: 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0',
+        error: 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0',
+      };
+      el.statusDot.className = dotClasses[status] || dotClasses.idle;
+      el.statusText.textContent = label;
+    }
+
+    // Build request headers cleanly
+    function buildHeaders(includeJson = true) {
+      const headers = {};
+      if (includeJson) {
+        headers['Content-Type'] = 'application/json';
+      }
+      if (state.connection.apiKey && state.connection.apiKey.trim()) {
+        headers['Authorization'] = `Bearer ${state.connection.apiKey.trim()}`;
+      }
+      if (state.connection.ngrokSkipWarning) {
+        headers['ngrok-skip-browser-warning'] = 'true';
+      }
+      try {
+        const extra = JSON.parse(state.connection.customHeadersJson || '{}');
+        if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+          Object.entries(extra).forEach(([k, v]) => {
+            if (k && v !== undefined && v !== null) {
+              headers[String(k)] = String(v);
+            }
+          });
+        }
+      } catch {
+        // Invalid custom JSON handled when saving connection
+      }
+      return headers;
+    }
+
+    function getNormalizedBaseUrl() {
+      return (state.connection.baseUrl || '').trim().replace(/\/+$/, '');
+    }
+
+    function getActiveModelId() {
+      const manual = (state.connection.manualModel || '').trim();
+      if (manual) return manual;
+      if (state.connection.selectedModel) return state.connection.selectedModel;
+      if (state.models.length > 0) return state.models[0];
+      return '';
+    }
+
+    // Tools helpers
+    function getAllTools() {
+      const builtins = BUILTIN_TOOLS.map((t) => ({
+        ...t,
+        enabled: Boolean(state.builtinEnabledMap[t.id]),
+      }));
+      const customs = state.customTools.map((t) => ({
+        ...t,
+        builtin: false,
+      }));
+      return [...builtins, ...customs];
+    }
+
+    function getActiveOpenAITools() {
+      return getAllTools()
+        .filter((t) => t.enabled)
+        .map((t) => ({
+          type: 'function',
+          function: {
+            name: t.name,
+            description: t.description,
+            parameters: t.parameters || { type: 'object', properties: {} },
+          },
+        }));
+    }
+
+    function executeToolByName(name, rawArgs) {
+      let parsedArgs = {};
+      if (typeof rawArgs === 'string' && rawArgs.trim()) {
+        try {
+          parsedArgs = JSON.parse(rawArgs);
+        } catch (err) {
+          return JSON.stringify({ error: `Failed to parse tool arguments JSON: ${err.message}`, raw: rawArgs });
+        }
+      } else if (rawArgs && typeof rawArgs === 'object') {
+        parsedArgs = rawArgs;
+      }
+
+      const builtin = BUILTIN_TOOLS.find((t) => t.name === name);
+      if (builtin) {
+        const output = builtin.execute(parsedArgs);
+        return typeof output === 'string' ? output : JSON.stringify(output, null, 2);
+      }
+
+      const custom = state.customTools.find((t) => t.name === name);
+      if (custom) {
+        const mockOut = custom.mockResult ?? { status: 'ok', tool: name, args: parsedArgs };
+        return typeof mockOut === 'string' ? mockOut : JSON.stringify(mockOut, null, 2);
+      }
+
+      return JSON.stringify({ error: `Tool "${name}" is not registered on this client.` });
+    }
+
+    // Rendering UI
+    function renderAll() {
+      renderHeaderAndParams();
+      renderModelSelect();
+      renderSessionList();
+      renderToolsGrid();
+      renderMessages();
+      updateFooterLabels();
+    }
+
+    function renderHeaderAndParams() {
+      const base = getNormalizedBaseUrl();
+      el.headerBaseUrlDisplay.textContent = base.replace(/^https?:\/\//, '');
+      el.systemPromptInput.value = state.connection.systemPrompt || '';
+      el.tempInput.value = state.connection.temperature ?? 0.7;
+      el.maxTokensInput.value = state.connection.maxTokens ?? 2048;
+      el.manualModelInput.value = state.connection.manualModel || '';
+      el.streamToggle.checked = Boolean(state.connection.stream);
+      el.streamModeLabel.textContent = `stream: ${state.connection.stream ? 'on' : 'off'}`;
+    }
+
+    function renderModelSelect() {
+      const currentVal = state.connection.selectedModel;
+      el.modelSelect.innerHTML = '';
+
+      const placeholderOpt = document.createElement('option');
+      placeholderOpt.value = '';
+      placeholderOpt.textContent = state.models.length ? '-- Select loaded model --' : '-- No models loaded yet --';
+      el.modelSelect.appendChild(placeholderOpt);
+
+      state.models.forEach((mId) => {
+        const opt = document.createElement('option');
+        opt.value = mId;
+        opt.textContent = mId;
+        el.modelSelect.appendChild(opt);
+      });
+
+      if (currentVal && state.models.includes(currentVal)) {
+        el.modelSelect.value = currentVal;
+      } else if (currentVal) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = currentVal;
+        extraOpt.textContent = `${currentVal} (custom)`;
+        el.modelSelect.appendChild(extraOpt);
+        el.modelSelect.value = currentVal;
+      } else {
+        el.modelSelect.value = '';
+      }
+    }
+
+    function renderSessionList() {
+      el.sessionList.innerHTML = '';
+      if (!state.sessions.length) {
+        el.sessionList.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">No conversations</p>';
         return;
       }
 
-      setStatus(`Fetching models from ${base}/v1/models...`);
-      try {
-        const res = await fetch(`${base}/v1/models`, { headers });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} when loading /v1/models`);
-        }
-        const data = await res.json();
-        const ids = Array.isArray(data.data)
-          ? data.data.map(m => m.id).filter(Boolean)
-          : [];
+      state.sessions.forEach((session) => {
+        const isActive = session.id === state.activeSessionId;
+        const item = document.createElement('div');
+        item.className = `group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition ${
+          isActive
+            ? 'bg-emerald-500/15 border border-emerald-500/30 text-white'
+            : 'hover:bg-surfaceHover border border-transparent text-slate-300'
+        }`;
 
-        if (ids.length === 0) {
-          setStatus("Connected, no model IDs returned — using selected/custom model.");
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'flex-1 text-left min-w-0';
+        mainBtn.innerHTML = `
+          <div class="text-xs font-medium truncate ${isActive ? 'text-emerald-200' : 'text-slate-200'}">${escapeHtml(session.title || 'Untitled Chat')}</div>
+          <div class="text-[10px] text-slate-400 truncate mt-0.5">${session.messages.length} messages</div>
+        `;
+        mainBtn.addEventListener('click', () => {
+          state.activeSessionId = session.id;
+          saveSessions();
+          renderSessionList();
+          renderMessages();
+          updateFooterLabels();
+          closeMobileSidebar();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1 opacity-70 group-hover:opacity-100 transition shrink-0';
+
+        const renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'p-1 rounded hover:bg-slate-700/60 text-slate-400 hover:text-white';
+        renameBtn.title = 'Rename conversation';
+        renameBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>`;
+        renameBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startInlineRename(session, item, mainBtn);
+        });
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'p-1 rounded hover:bg-rose-900/60 text-slate-400 hover:text-rose-300';
+        deleteBtn.title = 'Delete conversation';
+        deleteBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSession(session.id);
+        });
+
+        actions.appendChild(renameBtn);
+        actions.appendChild(deleteBtn);
+        item.appendChild(mainBtn);
+        item.appendChild(actions);
+        el.sessionList.appendChild(item);
+      });
+    }
+
+    function startInlineRename(session, containerItem, mainBtn) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = session.title || '';
+      input.className = 'flex-1 bg-canvas border border-emerald-500 rounded-lg px-2 py-1 text-xs text-white focus:outline-none';
+      mainBtn.replaceWith(input);
+      input.focus();
+      input.select();
+
+      const commit = () => {
+        const nextTitle = input.value.trim() || 'Untitled Chat';
+        session.title = nextTitle;
+        session.updatedAt = Date.now();
+        saveSessions();
+        renderSessionList();
+      };
+
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          renderSessionList();
+        }
+      });
+    }
+
+    function deleteSession(sessionId) {
+      state.sessions = state.sessions.filter((s) => s.id !== sessionId);
+      if (!state.sessions.length) {
+        const fresh = createNewSessionObject('New Conversation');
+        state.sessions.push(fresh);
+        state.activeSessionId = fresh.id;
+      } else if (state.activeSessionId === sessionId) {
+        state.activeSessionId = state.sessions[0].id;
+      }
+      saveSessions();
+      renderSessionList();
+      renderMessages();
+      updateFooterLabels();
+    }
+
+    function renderToolsGrid() {
+      const allTools = getAllTools();
+      const activeCount = allTools.filter((t) => t.enabled).length;
+      el.activeToolsBadge.textContent = String(activeCount);
+
+      el.toolsGrid.innerHTML = '';
+      allTools.forEach((tool) => {
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-xl border transition flex flex-col justify-between gap-2.5 ${
+          tool.enabled
+            ? 'bg-canvas border-emerald-500/35'
+            : 'bg-canvas/50 border-borderSubtle opacity-80'
+        }`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-start justify-between gap-2';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'min-w-0';
+        titleWrap.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-mono text-xs font-semibold text-white truncate">${escapeHtml(tool.name)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${
+              tool.builtin
+                ? 'bg-sky-500/15 text-sky-300'
+                : 'bg-purple-500/15 text-purple-300'
+            }">${tool.builtin ? 'Built-in' : 'Custom Mock'}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1 line-clamp-2">${escapeHtml(tool.description || '')}</p>
+        `;
+
+        const toggleLabel = document.createElement('label');
+        toggleLabel.className = 'inline-flex items-center cursor-pointer shrink-0 pt-0.5';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(tool.enabled);
+        checkbox.className = 'rounded border-borderSubtle bg-surface text-emerald-500 focus:ring-emerald-500';
+        checkbox.addEventListener('change', () => {
+          if (tool.builtin) {
+            state.builtinEnabledMap[tool.id] = checkbox.checked;
+          } else {
+            const target = state.customTools.find((ct) => ct.id === tool.id);
+            if (target) {
+              target.enabled = checkbox.checked;
+              saveCustomTools();
+            }
+          }
+          renderToolsGrid();
+        });
+        toggleLabel.appendChild(checkbox);
+
+        topRow.appendChild(titleWrap);
+        topRow.appendChild(toggleLabel);
+
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-borderSubtle/60';
+        bottomRow.innerHTML = `<span class="font-mono">${tool.enabled ? 'Enabled for model' : 'Disabled'}</span>`;
+
+        if (!tool.builtin) {
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'text-rose-400 hover:text-rose-300 font-medium';
+          removeBtn.textContent = 'Remove';
+          removeBtn.addEventListener('click', () => {
+            state.customTools = state.customTools.filter((ct) => ct.id !== tool.id);
+            saveCustomTools();
+            renderToolsGrid();
+          });
+          bottomRow.appendChild(removeBtn);
+        }
+
+        card.appendChild(topRow);
+        card.appendChild(bottomRow);
+        el.toolsGrid.appendChild(card);
+      });
+    }
+
+    function renderMessages() {
+      const session = getActiveSession();
+      el.messagesList.innerHTML = '';
+
+      if (!session.messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'py-12 px-4 text-center max-w-xl mx-auto space-y-4';
+        empty.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <h2 class="text-lg font-semibold text-white">Chat with Unsloth Models</h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Connected to <span class="font-mono text-slate-200">${escapeHtml(getNormalizedBaseUrl())}</span>.
+            Click <strong class="text-emerald-400">Load Models</strong> to fetch <code class="font-mono text-slate-300">/v1/models</code>, toggle function tools, or send a message below.
+          </p>
+          <div class="flex flex-wrap justify-center gap-2 pt-1">
+            <button type="button" data-starter="Calculate (245 * 18) + Math.sqrt(144) and tell me the current time." class="starter-chip px-3 py-1.5 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs text-slate-200 transition">
+              Try math + clock tools
+            </button>
+            <button type="button" data-starter="Write a clean Python script using Unsloth FastLanguageModel for LoRA fine-tuning." class="starter-chip px-3 py-1.5 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs text-slate-200 transition">
+              Unsloth LoRA snippet
+            </button>
+          </div>
+        `;
+        empty.querySelectorAll('.starter-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            el.promptInput.value = btn.getAttribute('data-starter') || '';
+            autoResizeTextarea(el.promptInput);
+            el.promptInput.focus();
+          });
+        });
+        el.messagesList.appendChild(empty);
+        return;
+      }
+
+      session.messages.forEach((msg) => {
+        if (msg.role === 'tool') {
+          el.messagesList.appendChild(createToolResultCard(msg));
           return;
         }
+        el.messagesList.appendChild(createMessageRow(msg));
+      });
 
-        const currentSelection = els.modelSelect.value;
-        els.modelSelect.innerHTML = "";
-        ids.forEach(id => ensureModelOption(id));
-        if (ids.includes(currentSelection)) {
-          els.modelSelect.value = currentSelection;
-        } else {
-          els.modelSelect.value = ids[0];
-        }
-        saveSettings();
-        setStatus(`Loaded ${ids.length} model(s).`);
-      } catch (err) {
-        setStatus(`Model fetch failed: ${err.message}`, true);
+      enhanceCodeBlocks(el.messagesList);
+      scrollChatToBottom();
+    }
+
+    function createMessageRow(msg) {
+      const isUser = msg.role === 'user';
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      const card = document.createElement('div');
+      card.className = `max-w-[92%] sm:max-w-[82%] rounded-2xl px-4 py-3 border ${
+        isUser
+          ? 'bg-emerald-500/15 border-emerald-500/30 text-slate-100'
+          : 'bg-surface border-borderSubtle text-slate-100'
+      }`;
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-4 mb-1.5 text-[11px]';
+      header.innerHTML = `
+        <span class="font-semibold ${isUser ? 'text-emerald-300' : 'text-sky-300'}">${isUser ? 'You' : escapeHtml(msg.model || 'Assistant')}</span>
+        <span class="font-mono text-slate-500">${msg.role}</span>
+      `;
+      card.appendChild(header);
+
+      if (msg.content) {
+        const body = document.createElement('div');
+        body.className = 'prose-chat text-sm text-slate-100 break-words';
+        body.innerHTML = renderSafeMarkdown(msg.content);
+        card.appendChild(body);
+      }
+
+      // Render Tool Calls requested by the assistant
+      if (Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0) {
+        const callsBox = document.createElement('div');
+        callsBox.className = 'mt-2.5 space-y-2';
+        msg.tool_calls.forEach((tc) => {
+          const fnName = tc.function?.name || 'unknown_tool';
+          const fnArgs = tc.function?.arguments || '{}';
+          const tcEl = document.createElement('div');
+          tcEl.className = 'rounded-xl bg-canvas border border-amber-500/30 p-2.5 text-xs';
+          tcEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-amber-300 font-mono text-[11px] mb-1">
+              <span>⚡ Tool Call: <strong>${escapeHtml(fnName)}</strong></span>
+              <span class="text-slate-500 truncate">${escapeHtml(tc.id || '')}</span>
+            </div>
+            <pre class="m-0 p-2 rounded-lg bg-surface border border-borderSubtle font-mono text-[11px] text-slate-300 overflow-x-auto">${escapeHtml(formatMaybeJson(fnArgs))}</pre>
+          `;
+          callsBox.appendChild(tcEl);
+        });
+        card.appendChild(callsBox);
+      }
+
+      wrapper.appendChild(card);
+      return wrapper;
+    }
+
+    function createToolResultCard(msg) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex justify-start pl-2 sm:pl-4';
+      const card = document.createElement('div');
+      card.className = 'max-w-[92%] sm:max-w-[82%] rounded-xl bg-canvas border border-emerald-500/25 px-3.5 py-2.5 text-xs w-full';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-emerald-300 font-mono text-[11px] mb-1">
+          <span>✓ Tool Response: <strong>${escapeHtml(msg.name || 'tool')}</strong></span>
+          <span class="text-slate-500 truncate">call_id: ${escapeHtml(msg.tool_call_id || '')}</span>
+        </div>
+        <pre class="m-0 p-2 rounded-lg bg-surface border border-borderSubtle font-mono text-[11px] text-slate-200 overflow-x-auto">${escapeHtml(formatMaybeJson(msg.content || ''))}</pre>
+      `;
+      wrapper.appendChild(card);
+      return wrapper;
+    }
+
+    function enhanceCodeBlocks(container) {
+      container.querySelectorAll('pre').forEach((pre) => {
+        if (pre.dataset.copyEnhanced) return;
+        pre.dataset.copyEnhanced = 'true';
+        pre.classList.add('relative', 'group');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-code-btn absolute top-2 right-2 px-2 py-1 rounded-md bg-surfaceHover/90 hover:bg-slate-700 border border-borderSubtle text-[10px] font-mono text-slate-300 opacity-80 group-hover:opacity-100 transition';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', () => {
+          const codeText = pre.querySelector('code')?.innerText ?? pre.innerText;
+          copyTextToClipboard(codeText, () => {
+            btn.textContent = 'Copied!';
+            setTimeout(() => {
+              btn.textContent = 'Copy';
+            }, 1500);
+          });
+        });
+        pre.appendChild(btn);
+      });
+    }
+
+    function copyTextToClipboard(text, onSuccess) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+      } else {
+        fallbackCopy(text, onSuccess);
       }
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (onSuccess) onSuccess();
+      } catch {
+        // Ignore
+      } finally {
+        document.body.removeChild(ta);
+      }
     }
 
-    function readFileAsText(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsText(file);
-      });
+    function renderSafeMarkdown(mdText) {
+      try {
+        const html = window.marked ? marked.parse(mdText || '') : escapeHtml(mdText || '');
+        return window.DOMPurify ? DOMPurify.sanitize(html) : html;
+      } catch {
+        return escapeHtml(mdText || '');
+      }
     }
 
-    async function handleFilesSelected(fileList) {
-      const files = Array.from(fileList || []);
-      for (const file of files) {
-        const isImage = file.type.startsWith("image/");
-        const id = uid();
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatMaybeJson(val) {
+      if (typeof val !== 'string') {
         try {
-          if (isImage) {
-            const dataUrl = await readFileAsDataUrl(file);
-            stagedAttachments.push({
-              id,
-              name: file.name,
-              mime: file.type || "image/png",
-              isImage: true,
-              dataUrl,
-              textContent: null,
-            });
-          } else {
-            const textContent = await readFileAsText(file);
-            stagedAttachments.push({
-              id,
-              name: file.name,
-              mime: file.type || "text/plain",
-              isImage: false,
-              dataUrl: null,
-              textContent: textContent.slice(0, 50000),
-            });
-          }
-        } catch (err) {
-          setStatus(`Could not read ${file.name}: ${err.message}`, true);
+          return JSON.stringify(val, null, 2);
+        } catch {
+          return String(val);
         }
       }
-      renderStagedFiles();
-      els.fileInput.value = "";
+      try {
+        const parsed = JSON.parse(val);
+        return JSON.stringify(parsed, null, 2);
+      } catch {
+        return val;
+      }
     }
 
-    function renderStagedFiles() {
-      els.stagedFiles.innerHTML = "";
-      stagedAttachments.forEach(att => {
-        const chip = document.createElement("div");
-        chip.className = "staged-item";
-        if (att.isImage && att.dataUrl) {
-          const img = document.createElement("img");
-          img.src = att.dataUrl;
-          img.alt = att.name;
-          chip.appendChild(img);
-        }
-        const label = document.createElement("span");
-        label.textContent = att.name;
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.textContent = "×";
-        removeBtn.title = "Remove attachment";
-        removeBtn.onclick = () => {
-          stagedAttachments = stagedAttachments.filter(x => x.id !== att.id);
-          renderStagedFiles();
-        };
-        chip.append(label, removeBtn);
-        els.stagedFiles.appendChild(chip);
+    function updateFooterLabels() {
+      const modelId = getActiveModelId();
+      el.activeModelFooterLabel.textContent = modelId || 'none';
+      const session = getActiveSession();
+      el.contextCountLabel.textContent = `${session.messages.length} msgs`;
+      el.streamModeLabel.textContent = `stream: ${state.connection.stream ? 'on' : 'off'}`;
+    }
+
+    function scrollChatToBottom() {
+      requestAnimationFrame(() => {
+        el.chatContainer.scrollTop = el.chatContainer.scrollHeight;
       });
     }
 
-    function isCodePrompt(text, attachments) {
-      if (CODE_INTENT_REGEX.test(text || "")) return true;
-      return (attachments || []).some(a =>
-        !a.isImage && /\.(js|ts|jsx|tsx|py|html|css|sql|json|yaml|yml|sh|bash|c|cpp|h|hpp|java|go|rs|xml)$/i.test(a.name || "")
-      );
+    function autoResizeTextarea(ta) {
+      ta.style.height = 'auto';
+      ta.style.height = `${Math.min(ta.scrollHeight, 176)}px`;
     }
 
-    function buildApiMessageContent(promptText, attachments) {
-      const textFiles = attachments.filter(a => !a.isImage && a.textContent !== null);
-      const imageFiles = attachments.filter(a => a.isImage && a.dataUrl);
-
-      let combinedText = promptText.trim();
-      if (textFiles.length > 0) {
-        const blocks = textFiles.map(f => `\n\n--- Attached File: ${f.name} ---\n${f.textContent}`).join("");
-        combinedText = (combinedText || "Please review the attached file(s).") + blocks;
+    // Fetch /v1/models
+    async function fetchModels({ silent = false } = {}) {
+      const baseUrl = getNormalizedBaseUrl();
+      if (!baseUrl) {
+        showBanner('error', 'Base URL is empty. Configure it in Endpoint Settings.');
+        return;
       }
 
-      if (imageFiles.length === 0) {
-        return combinedText;
-      }
+      setConnectionStatus('connecting', 'Loading models...');
+      el.refreshModelsIcon.classList.add('animate-spin');
+      el.refreshModelsBtn.disabled = true;
 
-      const parts = [];
-      if (combinedText) {
-        parts.push({ type: "text", text: combinedText });
-      }
-      for (const img of imageFiles) {
-        parts.push({
-          type: "image_url",
-          image_url: { url: img.dataUrl },
+      try {
+        const res = await fetch(`${baseUrl}/models`, {
+          method: 'GET',
+          headers: buildHeaders(false),
         });
+
+        const text = await res.text();
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 240)}`);
+        }
+
+        // Detect ngrok HTML interstitial if skip header wasn't honored
+        if (text.trim().startsWith('<!DOCTYPE html') || text.trim().startsWith('<html')) {
+          throw new Error('Received HTML page instead of JSON from /v1/models (check ngrok warning header or tunnel status).');
+        }
+
+        const data = JSON.parse(text);
+        const list = Array.isArray(data.data)
+          ? data.data.map((item) => item.id || item.name).filter(Boolean)
+          : Array.isArray(data.models)
+            ? data.models.map((item) => (typeof item === 'string' ? item : item.id || item.name)).filter(Boolean)
+            : [];
+
+        state.models = list;
+        saveStoredModels(list);
+
+        if (list.length && (!state.connection.selectedModel || !list.includes(state.connection.selectedModel))) {
+          state.connection.selectedModel = list[0];
+          saveConnection();
+        }
+
+        renderModelSelect();
+        updateFooterLabels();
+        setConnectionStatus('connected', `Connected (${list.length} model${list.length === 1 ? '' : 's'})`);
+
+        if (!silent) {
+          showBanner(
+            'success',
+            list.length
+              ? `Loaded ${list.length} model(s) from ${baseUrl}/models.`
+              : `Connected to ${baseUrl}/models, but no model IDs were returned.`
+          );
+        }
+      } catch (err) {
+        setConnectionStatus('error', 'Connection error');
+        if (!silent) {
+          showBanner('error', `Failed to load /v1/models: ${err.message}`);
+        }
+      } finally {
+        el.refreshModelsIcon.classList.remove('animate-spin');
+        el.refreshModelsBtn.disabled = false;
       }
-      return parts;
     }
 
-    function formatTimeNow() {
-      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
+    // Optional custom model load endpoint helper
+    async function triggerCustomModelLoad() {
+      const baseUrl = getNormalizedBaseUrl();
+      const loadPath = (el.customLoadPathInput.value || '/v1/models/load').trim();
+      const modelName = (el.loadModelNameInput.value || getActiveModelId() || '').trim();
 
-    function buildPayloadMessages(thread, codeRequested) {
-      const list = [];
-      if (codeRequested) {
-        list.push({
-          role: "system",
-          content: "You are a helpful software engineering assistant. When code is requested, provide complete, runnable, well-structured code inside fenced Markdown code blocks with the language specified (for example ```python or ```javascript), and keep explanations concise.",
+      if (!baseUrl) {
+        showBanner('error', 'Base URL is required.');
+        return;
+      }
+      if (!modelName) {
+        showBanner('warning', 'Enter or select a model identifier to load.');
+        return;
+      }
+
+      const targetUrl = loadPath.startsWith('http')
+        ? loadPath
+        : `${baseUrl.replace(/\/v1$/, '')}${loadPath.startsWith('/') ? '' : '/'}${loadPath}`;
+
+      el.loadModelResponseBox.classList.remove('hidden');
+      el.loadModelResponseBox.textContent = `Sending POST ${targetUrl} for model "${modelName}"...`;
+      el.triggerLoadModelBtn.disabled = true;
+
+      try {
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers: buildHeaders(true),
+          body: JSON.stringify({ model: modelName, name: modelName }),
         });
-      }
-      thread.messages.forEach(m => {
-        if (m.role === "tool") {
-          list.push({
-            role: "tool",
-            tool_call_id: m.tool_call_id,
-            content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
-          });
-        } else if (m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
-          list.push({
-            role: "assistant",
-            content: m.content || null,
-            tool_calls: m.tool_calls,
-          });
+        const respText = await res.text();
+        el.loadModelResponseBox.textContent = `Status ${res.status} ${res.statusText}:\n${formatMaybeJson(respText)}`;
+        if (res.ok) {
+          showBanner('success', `Load request sent for ${modelName}.`);
+          await fetchModels({ silent: true });
         } else {
-          list.push({
-            role: m.role,
+          showBanner('warning', `Load endpoint returned HTTP ${res.status}. Note: many OpenAI servers load models automatically on chat requests.`);
+        }
+      } catch (err) {
+        el.loadModelResponseBox.textContent = `Request failed: ${err.message}`;
+        showBanner('error', `Model load request failed: ${err.message}`);
+      } finally {
+        el.triggerLoadModelBtn.disabled = false;
+      }
+    }
+
+    // Build messages payload for OpenAI Chat Completions
+    function buildMessagesPayload(session) {
+      const payload = [];
+      const sysPrompt = (state.connection.systemPrompt || '').trim();
+      if (sysPrompt) {
+        payload.push({ role: 'system', content: sysPrompt });
+      }
+
+      session.messages.forEach((m) => {
+        if (m.role === 'user') {
+          payload.push({ role: 'user', content: m.content });
+        } else if (m.role === 'assistant') {
+          const item = {
+            role: 'assistant',
+            content: m.content || null,
+          };
+          if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+            item.tool_calls = m.tool_calls;
+          }
+          payload.push(item);
+        } else if (m.role === 'tool') {
+          payload.push({
+            role: 'tool',
+            tool_call_id: m.tool_call_id,
             content: m.content,
           });
         }
       });
-      return list;
+
+      return payload;
     }
 
-    async function requestCompletion(base, headers, model, messages, toolsPayload, useStream, onDelta) {
-      const body = {
-        model,
-        messages,
-        stream: useStream,
-      };
-      if (toolsPayload.length > 0) {
-        body.tools = toolsPayload;
-        body.tool_choice = "auto";
+    // Chat completion loop with tool execution support (up to 6 tool turns)
+    async function runChatCompletionLoop() {
+      const baseUrl = getNormalizedBaseUrl();
+      const modelId = getActiveModelId();
+      if (!baseUrl) {
+        showBanner('error', 'Configure Base URL first.');
+        return;
+      }
+      if (!modelId) {
+        showBanner('warning', 'Select a loaded model or enter a Manual Model ID in Params.');
+        return;
       }
 
-      const response = await fetch(`${base}/v1/chat/completions`, {
-        method: "POST",
-        headers,
-        signal: abortController.signal,
-        body: JSON.stringify(body),
-      });
+      const session = getActiveSession();
+      state.isGenerating = true;
+      state.abortController = new AbortController();
+      el.sendBtn.classList.add('hidden');
+      el.stopBtn.classList.remove('hidden');
+      setConnectionStatus('connecting', 'Generating...');
 
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errText.slice(0, 300)}`);
+      const maxToolRounds = 6;
+      let round = 0;
+
+      try {
+        while (round < maxToolRounds) {
+          round += 1;
+          const messagesPayload = buildMessagesPayload(session);
+          const toolsPayload = getActiveOpenAITools();
+          const useStream = Boolean(state.connection.stream);
+
+          const bodyObj = {
+            model: modelId,
+            messages: messagesPayload,
+            temperature: Number(state.connection.temperature) || 0.7,
+            max_tokens: Number(state.connection.maxTokens) || 2048,
+            stream: useStream,
+          };
+          if (toolsPayload.length > 0) {
+            bodyObj.tools = toolsPayload;
+            bodyObj.tool_choice = 'auto';
+          }
+
+          // Placeholder assistant message in session
+          const assistantMsg = {
+            id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            role: 'assistant',
+            model: modelId,
+            content: '',
+            tool_calls: [],
+          };
+          session.messages.push(assistantMsg);
+          renderMessages();
+          updateFooterLabels();
+
+          const res = await fetch(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: buildHeaders(true),
+            body: JSON.stringify(bodyObj),
+            signal: state.abortController.signal,
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errText.slice(0, 300)}`);
+          }
+
+          if (useStream) {
+            await consumeStreamResponse(res, assistantMsg);
+          } else {
+            const json = await res.json();
+            const choice = json.choices?.[0];
+            const msgObj = choice?.message || {};
+            assistantMsg.content = msgObj.content || '';
+            if (Array.isArray(msgObj.tool_calls) && msgObj.tool_calls.length > 0) {
+              assistantMsg.tool_calls = msgObj.tool_calls;
+            }
+            renderMessages();
+          }
+
+          session.updatedAt = Date.now();
+          saveSessions();
+
+          // Check if model requested tool calls
+          const toolCalls = Array.isArray(assistantMsg.tool_calls) ? assistantMsg.tool_calls : [];
+          if (toolCalls.length > 0) {
+            setConnectionStatus('connecting', `Running ${toolCalls.length} tool(s)...`);
+            for (const tc of toolCalls) {
+              const fnName = tc.function?.name || '';
+              const fnArgs = tc.function?.arguments || '{}';
+              const toolOutput = executeToolByName(fnName, fnArgs);
+
+              session.messages.push({
+                id: `tool_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                role: 'tool',
+                tool_call_id: tc.id || `call_${Date.now()}`,
+                name: fnName,
+                content: toolOutput,
+              });
+            }
+            session.updatedAt = Date.now();
+            saveSessions();
+            renderMessages();
+            updateFooterLabels();
+            // Continue loop to send tool outputs back to model
+            continue;
+          }
+
+          // No tool calls -> conversation turn complete
+          break;
+        }
+
+        setConnectionStatus('connected', 'Connected');
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          // Remove empty trailing assistant message if aborted before any tokens
+          const last = session.messages[session.messages.length - 1];
+          if (last && last.role === 'assistant' && !last.content && (!last.tool_calls || !last.tool_calls.length)) {
+            session.messages.pop();
+          }
+          saveSessions();
+          renderMessages();
+          setConnectionStatus('connected', 'Generation stopped');
+          showBanner('info', 'Generation stopped by user.');
+        } else {
+          // Clean up empty failed assistant message
+          const last = session.messages[session.messages.length - 1];
+          if (last && last.role === 'assistant' && !last.content && (!last.tool_calls || !last.tool_calls.length)) {
+            session.messages.pop();
+          }
+          saveSessions();
+          renderMessages();
+          setConnectionStatus('error', 'Request failed');
+          showBanner('error', `Chat completion error: ${err.message}`);
+        }
+      } finally {
+        state.isGenerating = false;
+        state.abortController = null;
+        el.stopBtn.classList.add('hidden');
+        el.sendBtn.classList.remove('hidden');
+        updateFooterLabels();
       }
+    }
 
-      if (!useStream) {
-        const data = await response.json();
-        const msg = data.choices?.[0]?.message || {};
-        return {
-          content: msg.content ?? "",
-          toolCalls: Array.isArray(msg.tool_calls) ? msg.tool_calls : [],
-        };
-      }
-
+    // Parse OpenAI SSE stream chunks including streamed tool_calls deltas
+    async function consumeStreamResponse(response, assistantMsg) {
       const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let content = "";
-      const toolCallMap = new Map();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      const toolCallAccumulator = new Map();
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
 
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || !trimmed.startsWith("data:")) continue;
-          const payload = trimmed.slice(5).trim();
-          if (payload === "[DONE]") break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || !line.startsWith('data:')) continue;
+          const dataStr = line.slice(5).trim();
+          if (dataStr === '[DONE]') {
+            break;
+          }
+
           try {
-            const parsed = JSON.parse(payload);
+            const parsed = JSON.parse(dataStr);
             const delta = parsed.choices?.[0]?.delta;
             if (!delta) continue;
 
-            if (delta.content) {
-              content += delta.content;
-              onDelta?.(content);
+            if (typeof delta.content === 'string') {
+              assistantMsg.content += delta.content;
             }
 
             if (Array.isArray(delta.tool_calls)) {
-              for (const tc of delta.tool_calls) {
-                const idx = tc.index ?? 0;
-                const existing = toolCallMap.get(idx) || {
-                  id: tc.id || `call_${idx}`,
-                  type: "function",
-                  function: { name: "", arguments: "" },
-                };
-                if (tc.id) existing.id = tc.id;
-                if (tc.function?.name) existing.function.name += tc.function.name;
-                if (tc.function?.arguments) existing.function.arguments += tc.function.arguments;
-                toolCallMap.set(idx, existing);
+              for (const tcDelta of delta.tool_calls) {
+                const idx = typeof tcDelta.index === 'number' ? tcDelta.index : 0;
+                if (!toolCallAccumulator.has(idx)) {
+                  toolCallAccumulator.set(idx, {
+                    id: tcDelta.id || `call_${idx}_${Date.now()}`,
+                    type: tcDelta.type || 'function',
+                    function: {
+                      name: tcDelta.function?.name || '',
+                      arguments: tcDelta.function?.arguments || '',
+                    },
+                  });
+                } else {
+                  const existing = toolCallAccumulator.get(idx);
+                  if (tcDelta.id) existing.id = tcDelta.id;
+                  if (tcDelta.function?.name) existing.function.name += tcDelta.function.name;
+                  if (tcDelta.function?.arguments) existing.function.arguments += tcDelta.function.arguments;
+                }
               }
             }
-          } catch (_) {}
-        }
-      }
 
-      return {
-        content,
-        toolCalls: Array.from(toolCallMap.values()),
-      };
-    }
-
-    async function sendMessage() {
-      const thread = getActiveThread();
-      if (!thread) return;
-
-      const promptText = els.promptInput.value;
-      const activeAttachments = [...stagedAttachments];
-      if (!promptText.trim() && activeAttachments.length === 0) return;
-
-      saveSettings();
-      let base, headers;
-      try {
-        base = getNormalizedBaseUrl();
-        headers = getHeaders();
-      } catch (err) {
-        setStatus(err.message, true);
-        return;
-      }
-
-      const model = getActiveModel();
-      const codeRequested = els.codeModeToggle.checked && isCodePrompt(promptText, activeAttachments);
-      const toolsPayload = getEnabledToolsPayload();
-      const apiContent = buildApiMessageContent(promptText, activeAttachments);
-      const displayText = promptText.trim() || (activeAttachments.length ? `[Attached ${activeAttachments.length} file(s)]` : "");
-
-      if (thread.messages.length === 0) {
-        const candidate = promptText.trim() || activeAttachments[0]?.name || "New Chat";
-        thread.title = candidate.slice(0, 42) + (candidate.length > 42 ? "…" : "");
-      }
-
-      const userMsg = {
-        role: "user",
-        content: apiContent,
-        displayText,
-        attachmentsMeta: activeAttachments.map(a => ({
-          name: a.name,
-          mime: a.mime,
-          isImage: a.isImage,
-          dataUrl: a.dataUrl,
-          textContent: a.textContent,
-        })),
-        time: formatTimeNow(),
-      };
-
-      thread.messages.push(userMsg);
-      thread.updatedAt = Date.now();
-      saveThreads();
-      renderThreadList();
-
-      if (thread.messages.length === 1) {
-        renderActiveChatLog();
-      } else {
-        const { box } = buildMessageElement(userMsg);
-        els.chatLog.appendChild(box);
-        els.chatLog.scrollTop = els.chatLog.scrollHeight;
-      }
-
-      els.promptInput.value = "";
-      els.promptInput.style.height = "auto";
-      stagedAttachments = [];
-      renderStagedFiles();
-
-      const useStream = els.streamToggle.checked;
-      let assistantPlaceholder = {
-        role: "assistant",
-        content: "",
-        displayText: useStream ? "" : "Thinking...",
-        attachmentsMeta: [],
-        modelLabel: model,
-        time: formatTimeNow(),
-      };
-      let { box: assistantBox, body: assistantBody } = buildMessageElement(assistantPlaceholder);
-      els.chatLog.appendChild(assistantBox);
-      els.chatLog.scrollTop = els.chatLog.scrollHeight;
-
-      els.sendBtn.disabled = true;
-      els.stopBtn.disabled = false;
-      abortController = new AbortController();
-
-      let currentReply = "";
-
-      try {
-        for (let step = 0; step < 5; step++) {
-          currentReply = "";
-          setStatus(
-            toolsPayload.length > 0
-              ? `Sending to ${model} (${toolsPayload.length} tool(s) active)...`
-              : `Sending to ${model} via ngrok...`
-          );
-
-          const messagesSnapshot = buildPayloadMessages(thread, codeRequested);
-          const result = await requestCompletion(
-            base,
-            headers,
-            model,
-            messagesSnapshot,
-            toolsPayload,
-            useStream,
-            (partialText) => {
-              currentReply = partialText;
-              renderRichContent(assistantBody, partialText);
-              els.chatLog.scrollTop = els.chatLog.scrollHeight;
-            }
-          );
-
-          currentReply = result.content || "";
-
-          if (result.toolCalls && result.toolCalls.length > 0) {
-            thread.messages.push({
-              role: "assistant",
-              content: currentReply,
-              tool_calls: result.toolCalls,
-              displayText: currentReply || `[Calling ${result.toolCalls.length} tool(s)...]`,
-              attachmentsMeta: [],
-              modelLabel: model,
-              time: formatTimeNow(),
-            });
-            renderRichContent(assistantBody, currentReply || `[Calling ${result.toolCalls.length} tool(s)...]`);
-
-            for (const call of result.toolCalls) {
-              const fnName = call.function?.name || "tool";
-              let parsedArgs = {};
-              try {
-                parsedArgs = call.function?.arguments ? JSON.parse(call.function.arguments) : {};
-              } catch (_) {
-                parsedArgs = { raw_arguments: call.function?.arguments };
-              }
-
-              setStatus(`Running tool: ${fnName}...`);
-              let toolOutput;
-              try {
-                toolOutput = executeClientTool(fnName, parsedArgs);
-              } catch (toolErr) {
-                toolOutput = JSON.stringify({ error: toolErr.message });
-              }
-
-              const toolMsg = {
-                role: "tool",
-                tool_call_id: call.id,
-                name: fnName,
-                content: toolOutput,
-                time: formatTimeNow(),
-              };
-              thread.messages.push(toolMsg);
-              const { box: traceBox } = buildMessageElement(toolMsg);
-              els.chatLog.appendChild(traceBox);
-              els.chatLog.scrollTop = els.chatLog.scrollHeight;
+            if (toolCallAccumulator.size > 0) {
+              assistantMsg.tool_calls = Array.from(toolCallAccumulator.values());
             }
 
-            saveThreads();
-
-            // Prepare a fresh assistant bubble for the post-tool reply
-            currentReply = "";
-            assistantPlaceholder = {
-              role: "assistant",
-              content: "",
-              displayText: useStream ? "" : "Thinking...",
-              attachmentsMeta: [],
-              modelLabel: model,
-              time: formatTimeNow(),
-            };
-            ({ box: assistantBox, body: assistantBody } = buildMessageElement(assistantPlaceholder));
-            els.chatLog.appendChild(assistantBox);
-            els.chatLog.scrollTop = els.chatLog.scrollHeight;
-            continue;
+            renderMessages();
+          } catch {
+            // Skip partial or non-JSON SSE lines
           }
+        }
+      }
 
-          renderRichContent(assistantBody, currentReply || "(Empty response)");
-          thread.messages.push({
-            role: "assistant",
-            content: currentReply,
-            displayText: currentReply || "(Empty response)",
-            attachmentsMeta: [],
-            modelLabel: model,
-            time: formatTimeNow(),
-          });
-          thread.updatedAt = Date.now();
-          saveThreads();
-          renderThreadList();
-          setStatus("Ready");
-          break;
-        }
-      } catch (err) {
-        if (err.name === "AbortError") {
-          const stoppedText = (currentReply || "") + "\n[Generation stopped]";
-          renderRichContent(assistantBody, stoppedText);
-          if (currentReply) {
-            thread.messages.push({
-              role: "assistant",
-              content: currentReply,
-              displayText: stoppedText,
-              attachmentsMeta: [],
-              modelLabel: model,
-              time: formatTimeNow(),
-            });
-            thread.updatedAt = Date.now();
-            saveThreads();
-          }
-          setStatus("Stopped");
-        } else {
-          renderRichContent(assistantBody, `Error: ${err.message}`);
-          setStatus(err.message, true);
-        }
-      } finally {
-        els.sendBtn.disabled = false;
-        els.stopBtn.disabled = true;
-        abortController = null;
+      if (toolCallAccumulator.size > 0) {
+        assistantMsg.tool_calls = Array.from(toolCallAccumulator.values());
+        renderMessages();
       }
     }
 
-    // Custom tool modal handlers
-    els.openAddToolBtn.addEventListener("click", () => {
-      els.customToolModal.classList.add("open");
-    });
+    // Event Listeners Setup
+    function bindEvents() {
+      // Mobile sidebar
+      el.openSidebarBtn.addEventListener('click', () => {
+        el.sidebar.classList.remove('-translate-x-full');
+        el.sidebarBackdrop.classList.remove('hidden');
+      });
+      const closeSidebar = () => {
+        el.sidebar.classList.add('-translate-x-full');
+        el.sidebarBackdrop.classList.add('hidden');
+      };
+      window.closeMobileSidebar = closeSidebar;
+      el.closeSidebarBtn.addEventListener('click', closeSidebar);
+      el.sidebarBackdrop.addEventListener('click', closeSidebar);
 
-    els.cancelToolBtn.addEventListener("click", () => {
-      els.customToolModal.classList.remove("open");
-    });
+      // New Chat
+      el.newChatBtn.addEventListener('click', () => {
+        const fresh = createNewSessionObject('New Conversation');
+        state.sessions.unshift(fresh);
+        state.activeSessionId = fresh.id;
+        saveSessions();
+        renderSessionList();
+        renderMessages();
+        updateFooterLabels();
+        closeSidebar();
+      });
 
-    els.saveToolBtn.addEventListener("click", () => {
-      try {
-        const schema = JSON.parse(els.customToolJsonInput.value);
-        const fnName = schema?.function?.name;
-        if (schema?.type !== "function" || !fnName) {
-          throw new Error("Tool JSON must have type: \"function\" and function.name");
+      // Export & Clear History
+      el.exportHistoryBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.sessions, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `unsloth-chat-history-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showBanner('success', 'Exported conversation history JSON.');
+      });
+
+      el.clearAllHistoryBtn.addEventListener('click', () => {
+        const fresh = createNewSessionObject('New Conversation');
+        state.sessions = [fresh];
+        state.activeSessionId = fresh.id;
+        saveSessions();
+        renderSessionList();
+        renderMessages();
+        updateFooterLabels();
+        showBanner('info', 'Cleared all conversation history.');
+      });
+
+      // Dismiss Banner
+      el.dismissBannerBtn.addEventListener('click', hideBanner);
+
+      // Connection Modal
+      el.openConnectionModalBtn.addEventListener('click', () => {
+        el.baseUrlInput.value = state.connection.baseUrl || '';
+        el.apiKeyInput.value = state.connection.apiKey || '';
+        el.apiKeyInput.type = 'password';
+        el.toggleApiKeyVisibilityBtn.textContent = 'Show';
+        el.ngrokSkipHeaderToggle.checked = Boolean(state.connection.ngrokSkipWarning);
+        el.customHeadersInput.value = state.connection.customHeadersJson || '{}';
+        el.connectionModal.classList.remove('hidden');
+      });
+
+      const closeConnModal = () => el.connectionModal.classList.add('hidden');
+      el.closeConnectionModalBtn.addEventListener('click', closeConnModal);
+
+      el.toggleApiKeyVisibilityBtn.addEventListener('click', () => {
+        const isPwd = el.apiKeyInput.type === 'password';
+        el.apiKeyInput.type = isPwd ? 'text' : 'password';
+        el.toggleApiKeyVisibilityBtn.textContent = isPwd ? 'Hide' : 'Show';
+      });
+
+      el.resetConnectionDefaultsBtn.addEventListener('click', () => {
+        el.baseUrlInput.value = DEFAULT_CONNECTION.baseUrl;
+        el.apiKeyInput.value = DEFAULT_CONNECTION.apiKey;
+        el.ngrokSkipHeaderToggle.checked = DEFAULT_CONNECTION.ngrokSkipWarning;
+        el.customHeadersInput.value = DEFAULT_CONNECTION.customHeadersJson;
+      });
+
+      function applyConnectionInputs() {
+        const headersText = (el.customHeadersInput.value || '{}').trim() || '{}';
+        try {
+          const parsed = JSON.parse(headersText);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            showBanner('error', 'Custom headers must be a valid JSON object.');
+            return false;
+          }
+        } catch (err) {
+          showBanner('error', `Invalid custom headers JSON: ${err.message}`);
+          return false;
         }
-        toolsConfig.push({
-          id: uid(),
-          label: fnName,
+
+        state.connection.baseUrl = (el.baseUrlInput.value || '').trim();
+        state.connection.apiKey = (el.apiKeyInput.value || '').trim();
+        state.connection.ngrokSkipWarning = Boolean(el.ngrokSkipHeaderToggle.checked);
+        state.connection.customHeadersJson = headersText;
+        saveConnection();
+        renderHeaderAndParams();
+        updateFooterLabels();
+        return true;
+      }
+
+      el.saveConnectionBtn.addEventListener('click', () => {
+        if (applyConnectionInputs()) {
+          closeConnModal();
+          showBanner('success', 'Connection settings saved.');
+        }
+      });
+
+      el.testConnectionBtn.addEventListener('click', async () => {
+        if (applyConnectionInputs()) {
+          closeConnModal();
+          await fetchModels({ silent: false });
+        }
+      });
+
+      // Model Selection & Refresh
+      el.modelSelect.addEventListener('change', () => {
+        state.connection.selectedModel = el.modelSelect.value;
+        saveConnection();
+        updateFooterLabels();
+      });
+
+      el.refreshModelsBtn.addEventListener('click', () => {
+        fetchModels({ silent: false });
+      });
+
+      // Params Panel Toggle & Sync
+      el.toggleParamsDrawerBtn.addEventListener('click', () => {
+        el.paramsPanel.classList.toggle('hidden');
+      });
+
+      el.systemPromptInput.addEventListener('input', () => {
+        state.connection.systemPrompt = el.systemPromptInput.value;
+        saveConnection();
+      });
+      el.tempInput.addEventListener('change', () => {
+        const v = parseFloat(el.tempInput.value);
+        state.connection.temperature = Number.isFinite(v) ? v : 0.7;
+        saveConnection();
+      });
+      el.maxTokensInput.addEventListener('change', () => {
+        const v = parseInt(el.maxTokensInput.value, 10);
+        state.connection.maxTokens = Number.isFinite(v) ? v : 2048;
+        saveConnection();
+      });
+      el.manualModelInput.addEventListener('input', () => {
+        state.connection.manualModel = el.manualModelInput.value.trim();
+        saveConnection();
+        updateFooterLabels();
+      });
+      el.streamToggle.addEventListener('change', () => {
+        state.connection.stream = Boolean(el.streamToggle.checked);
+        saveConnection();
+        updateFooterLabels();
+      });
+
+      // Tools Panel & Custom Tool Modal
+      el.toggleToolsDrawerBtn.addEventListener('click', () => {
+        el.toolsPanel.classList.toggle('hidden');
+      });
+      el.closeToolsPanelBtn.addEventListener('click', () => {
+        el.toolsPanel.classList.add('hidden');
+      });
+
+      el.openCustomToolModalBtn.addEventListener('click', () => {
+        el.customToolName.value = '';
+        el.customToolDesc.value = '';
+        el.customToolModal.classList.remove('hidden');
+      });
+      const closeCustomModal = () => el.customToolModal.classList.add('hidden');
+      el.closeCustomToolModalBtn.addEventListener('click', closeCustomModal);
+      el.cancelCustomToolBtn.addEventListener('click', closeCustomModal);
+
+      el.saveCustomToolBtn.addEventListener('click', () => {
+        const name = (el.customToolName.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        const description = (el.customToolDesc.value || '').trim();
+        const schemaRaw = (el.customToolSchema.value || '{}').trim();
+        const mockRaw = (el.customToolMockResult.value || '').trim();
+
+        if (!name) {
+          showBanner('error', 'Custom tool name is required.');
+          return;
+        }
+        let schemaObj;
+        try {
+          schemaObj = JSON.parse(schemaRaw);
+        } catch (err) {
+          showBanner('error', `Invalid parameters JSON schema: ${err.message}`);
+          return;
+        }
+
+        state.customTools.push({
+          id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          description: description || `Custom mock tool ${name}`,
+          parameters: schemaObj,
+          mockResult: mockRaw,
           enabled: true,
-          builtin: false,
-          schema,
         });
-        saveToolsConfig();
-        renderToolChips();
-        els.customToolModal.classList.remove("open");
-        setStatus(`Added and enabled custom tool: ${fnName}`);
-      } catch (err) {
-        alert(`Invalid tool schema: ${err.message}`);
-      }
-    });
+        saveCustomTools();
+        renderToolsGrid();
+        closeCustomModal();
+        showBanner('success', `Added custom tool "${name}".`);
+      });
 
-    // Event wiring
-    els.toggleSidebarBtn.addEventListener("click", () => {
-      els.sidebar.classList.toggle("collapsed");
-      saveSettings();
-    });
+      // Custom backend load helper
+      el.triggerLoadModelBtn.addEventListener('click', triggerCustomModelLoad);
 
-    els.toggleKeyVisBtn.addEventListener("click", () => {
-      const isPassword = els.apiKeyInput.type === "password";
-      els.apiKeyInput.type = isPassword ? "text" : "password";
-    });
+      // Chat Form & Stop Button
+      el.promptInput.addEventListener('input', () => autoResizeTextarea(el.promptInput));
+      el.promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (!state.isGenerating) {
+            el.chatForm.requestSubmit();
+          }
+        }
+      });
 
-    els.apiKeyInput.addEventListener("input", () => {
-      syncKeyIndicator();
-      saveSettings();
-      if (getApiKey() && els.statusText.textContent.includes("API key is required")) {
-        setStatus("API key set. Ready.");
-      }
-    });
-
-    els.newChatBtn.addEventListener("click", createNewThread);
-    els.deleteAllThreadsBtn.addEventListener("click", deleteAllThreads);
-    els.attachBtn.addEventListener("click", () => els.fileInput.click());
-    els.fileInput.addEventListener("change", (e) => handleFilesSelected(e.target.files));
-    els.refreshModelsBtn.addEventListener("click", fetchModels);
-    els.sendBtn.addEventListener("click", sendMessage);
-    els.stopBtn.addEventListener("click", () => abortController?.abort());
-
-    els.clearThreadBtn.addEventListener("click", () => {
-      const thread = getActiveThread();
-      if (!thread) return;
-      thread.messages = [];
-      thread.updatedAt = Date.now();
-      saveThreads();
-      renderThreadList();
-      renderActiveChatLog();
-      setStatus("Current chat cleared.");
-    });
-
-    [els.baseUrlInput, els.apiKeyInput, els.modelSelect, els.customModelInput, els.codeModeToggle, els.streamToggle].forEach(el => {
-      el.addEventListener("change", saveSettings);
-    });
-
-    els.promptInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      el.chatForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        sendMessage();
-      }
-    });
+        if (state.isGenerating) return;
 
-    els.promptInput.addEventListener("input", () => {
-      els.promptInput.style.height = "auto";
-      els.promptInput.style.height = Math.min(els.promptInput.scrollHeight, 180) + "px";
-    });
+        const text = (el.promptInput.value || '').trim();
+        if (!text) return;
 
-    loadSettings();
-    loadToolsConfig();
-    loadThreads();
-    renderToolChips();
-    renderThreadList();
-    renderActiveChatLog();
-    if (getApiKey()) {
-      setStatus("API key loaded. Ready.");
+        const session = getActiveSession();
+        if (!session.messages.length && session.title === 'New Conversation') {
+          session.title = text.slice(0, 42) + (text.length > 42 ? '…' : '');
+        }
+
+        session.messages.push({
+          id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          role: 'user',
+          content: text,
+        });
+        session.updatedAt = Date.now();
+        saveSessions();
+
+        el.promptInput.value = '';
+        autoResizeTextarea(el.promptInput);
+        renderSessionList();
+        renderMessages();
+        updateFooterLabels();
+
+        await runChatCompletionLoop();
+      });
+
+      el.stopBtn.addEventListener('click', () => {
+        if (state.abortController) {
+          state.abortController.abort();
+        }
+      });
     }
+
+    // Boot application
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      renderAll();
+      // Attempt initial non-intrusive model fetch on load
+      fetchModels({ silent: true });
+    });
   </script>
-  <script>
-  // Close custom tool modal on Escape or clicking outside the dialog box
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && els.customToolModal?.classList.contains("open")) {
-      els.customToolModal.classList.remove("open");
-    }
-  });
-
-  els.customToolModal?.addEventListener("click", (e) => {
-    if (e.target === els.customToolModal) {
-      els.customToolModal.classList.remove("open");
-    }
-  });
-</script>
 </body>
 </html>
